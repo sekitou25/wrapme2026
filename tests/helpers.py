@@ -94,6 +94,21 @@ def sample(home, extras=True):
         put(home/'.workbuddy/workbuddy.db',b'not a database')
 
 
+def run_analysis(args,clock=NOW):
+    """Inspect the v3 evidence in memory, before the much narrower HTML projection."""
+    analysis={}
+    compose=run.compose
+    def capture(ctx,collector,history,stats):
+        facts=compose(ctx,collector,history,stats)
+        # Exercise legacy analysis separately. The actual survey never classifies a user.
+        legacy=sessions.analyze(collector,stats['totals']['busiest_day'],legacy_portrait=True)
+        analysis.update(build.validate(dict(facts,**legacy))[0])
+        return facts
+    with patch('run.compose',side_effect=capture):
+        status=run.execute(args,clock)
+    return status,analysis
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         box = isolated()
@@ -112,9 +127,12 @@ class Case(unittest.TestCase):
     def report(self,*args):
         return run.execute(run.cli().parse_args(PERIOD+list(args)), NOW)
 
-    def cli(self, name, *args, code=0):
+    def analysis(self,*args):
+        return run_analysis(run.cli().parse_args(PERIOD+list(args)))
+
+    def cli(self, name, *args, code=0, stdin=None):
         r = subprocess.run([sys.executable,'-IBS',str(ROOT/'tests/isolated_cli.py'),name,*map(str,args)],
-                           stdin=subprocess.DEVNULL, capture_output=True, timeout=20, text=True, cwd=self.work)
+                           stdin=subprocess.DEVNULL if stdin is None else None,input=stdin,capture_output=True, timeout=20, text=True, cwd=self.work)
         self.assertEqual(r.returncode,code,r.stderr+' '+r.stdout[:256])
         self.assertNotIn('Traceback',r.stderr)
         return r.stdout if code==0 else r.stderr

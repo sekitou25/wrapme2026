@@ -50,7 +50,7 @@ class Workflow(Case):
             self.assertEqual(result['totals'],stats['totals'])
         self.assertIn('ok',self.cli('build','--sample','--check'))
         self.cli('build','--sample','--out',self.work/'sam.html')
-        self.assertIn('合成示例 · WrapMe',(self.work/'sam.html').read_text())
+        self.assertIn('<title>AI 员工年度匿名调查</title>',(self.work/'sam.html').read_text())
         self.assertEqual(len((self.work/'m.tsv').read_text().splitlines()),6)
 
     def test_empty_and_protect_old_report(self):

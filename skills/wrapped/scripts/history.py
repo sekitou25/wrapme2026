@@ -185,6 +185,8 @@ class History:
         self.written = 0
         self.used = {}
         self.as_of = {}
+        self.tool_sessions = defaultdict(set)
+        self.linked = Counter()
 
     def signature(self, group):
         members = sorted(AG & self.enabled) if group == 'agy' else [group]
@@ -322,6 +324,12 @@ class History:
                 continue
             self.used[month] = ('saved summary: '+', '.join(sorted(received))) if received else 'logs'
             for group, part in using.items():
+                # Count addressable sessions within each tool before cross-month merging.
+                # Old aggregate-only session counts have no dependable tool assignment.
+                for sid, (n, _, _, _, tool) in part['sessions'].items():
+                    if n:
+                        self.tool_sessions[tool].add(sid)
+                        self.linked[tool] += n
                 merge(totals, part)
                 if (month, group) not in live or group in WEB or (group, month) in collector.imported:
                     continue

@@ -162,6 +162,7 @@ def execute(args, clock=None):
         return dict(period=c.period.info()['label'], counts=counts,
                     notes=['Only available, safe prompts. Messages over 100 length units are excluded.'])
     res = summarize(c, hist)
+    res['highlights'].pop('portrait',None)  # Legacy analysis is never a public persona.
     try:
         hist.commit()
     except ERRORS:

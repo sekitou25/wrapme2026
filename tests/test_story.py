@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 
-from helpers import Case, NOW, ROOT, cc, build, run, sessions
+from helpers import run_analysis, Case, NOW, ROOT, cc, build, run, sessions
 from load_sample import yearly_sample
 from insights import quote_key, question_for, curiosity
 from personality import PROFILES
@@ -32,8 +32,7 @@ def rows(texts, hour=9, single=False, same_day=False):
 class Story(Case):
     def show(self,messages):
         self.put(CC,messages)
-        self.report('--live-only','--no-save')
-        return story(self.page)
+        return self.analysis('--live-only','--no-save')[1]
 
     def test_question_verb_object_and_sessions_differ_from_exact_words(self):
         texts = [A,B,C]+['请帮我写周报']*8
@@ -117,9 +116,14 @@ class Story(Case):
         self.put(CC,[cc('时间记录',t=t) for t in times])
         def read(zone,now):
             args = run.cli().parse_args(['--no-save','--timezone',zone])
-            r = run.execute(args,dt.datetime.fromisoformat(now.replace('Z','+00:00')))
+            r,facts = run_analysis(args,dt.datetime.fromisoformat(now.replace('Z','+00:00')))
             self.assertEqual(r['period_key'],'2026')
-            return story(Path(r['output']))
+            view=story(Path(r['output']))
+            self.assertNotIn('hours',view)
+            for key in ('latest','overview','toDate'):
+                self.assertEqual(view[key],facts[key])
+            self.assertEqual(view['reportMeta']['cutoff'],facts['reportMeta']['cutoff'])
+            return facts
         sh = read('Asia/Shanghai','2027-01-05T09:00:00Z')
         self.assertEqual(sh['latest'],dict(date='2026-01-01',time='05:58:00',tied=1))
         self.assertEqual((sh['overview']['inputs'],sum(sh['hours'])),(5,4))
@@ -147,13 +151,11 @@ class Story(Case):
 
     def test_archived_totals_no_reconstructed_evidence(self):
         src = self.put(CC,rows([A,B,C,'请再试一次','请再试一次']))
-        self.report()
-        data = story(self.page)
+        _,data=self.analysis()
         self.assertIn('quote',data)
         self.assertIn('timeline',data)
         src.unlink()
-        self.report()
-        d = story(self.page)
+        _,d=self.analysis()
         self.assertEqual(d['overview'],data['overview'])
         self.assertEqual(d['live'],0)
         self.assertFalse({'latest','quote','timeline','question','portrait','conversation'} & set(d))
@@ -192,16 +194,16 @@ class Story(Case):
         self.assertEqual(sessions.cli().parse_args([]).period,'2026')
         args = run.cli().parse_args(['--no-save','--live-only'])
         for _ in range(2):
-            output = run.execute(args,NOW)
+            output,d=run_analysis(args,NOW)
             self.assertEqual(output['pages'],8)
-            d = story(Path(output['output']))
             self.assertEqual(d['overview'],dict(inputs=1284,sessions=234,activeDays=215,unknownSession=0))
             self.assertEqual(d['question'],dict(text='怎样让网页适配手机屏幕？',sessions=18,mentions=26,tied=1))
             self.assertEqual(d['latest'],dict(time='02:13:09',date='2026-10-17',tied=1))
             self.assertEqual(d['quote'],dict(text='再给我一版。',count=41,exact=41,tied=1))
             self.assertEqual(d['conversation']['count'],32)
             self.assertEqual(d['portrait']['title'],'完美主义者')
-            self.assertEqual(json.loads(build.BLOCK.search(build.render(d))[2]),d)
+            self.assertEqual(story(Path(output['output']))['overview'],d['overview'])
+            self.assertNotIn('portrait',story(Path(output['output'])))
             self.assertFalse((self.state/'history').exists())
         off = run.execute(run.cli().parse_args(['--skip-tools','Orca','--no-save']),NOW)
         self.assertEqual(off['totals']['by_agent']['Antigravity'],260)
@@ -240,8 +242,7 @@ BEHAVIORS = (
 class Typing(Case):
     def view(self,messages):
         self.put(CC,messages)
-        self.report('--no-save','--live-only')
-        return story(self.page)
+        return self.analysis('--no-save','--live-only')[1]
 
     def test_all_twelve_observed_and_unique(self):
         self.assertEqual(len(PROFILES),12)

@@ -2,6 +2,7 @@
 import re
 from dataclasses import dataclass
 from personality import TEMPLATE_LINES
+from partners import recipient
 from support import Invalid, arr, obj, clean_id
 
 BUILTIN_CMDS = {
@@ -49,6 +50,7 @@ class Raw:
     parent: str = ''
     copied_at: object = None
     literal: bool = True
+    recipient: tuple = ()
 
 
 def content(value, image=False):
@@ -75,8 +77,8 @@ def single_text(value):
     return isinstance(value, str) or (isinstance(value, list) and len(value) == 1)
 
 
-def prompt(sid, stamp, value, *args):
-    return Raw(sid, stamp, content(value), *args, literal=single_text(value))
+def prompt(sid, stamp, value, *args, target=()):
+    return Raw(sid, stamp, content(value), *args, literal=single_text(value), recipient=target)
 
 
 def robot(d):
@@ -156,7 +158,7 @@ def codex(rows):
                           single_text(p.get('content')) and text == content(p.get('content')))
 
 
-def agy(rows, sid):
+def agy(rows, sid, source=None):
     # Planner arguments are only path hints. Never execute or follow a command.
     events, hints = [], []
     for d in rows:
@@ -171,7 +173,8 @@ def agy(rows, sid):
             text = (requests[0] if requests else raw).strip()
             if text and not text.startswith('<'):
                 # step_index is a local position, never an identity.
-                events.append(Raw(sid, stamp, text, clean_id(d.get('message_id'))))
+                events.append(Raw(sid, stamp, text, clean_id(d.get('message_id')),
+                                  recipient=recipient(d) if source == 'orca' else ()))
         elif d.get('type') == 'PLANNER_RESPONSE':
             if d.get('model'):
                 events.append(Raw(sid, stamp, d['model'], kind='model'))
@@ -242,16 +245,18 @@ def owned(d, actor):
 
 def local_messages(rows, source, mode, fallback, actor, note):
     """Only the whitelisted paths for each family reach this decoder."""
-    claw = ''
+    claw, header = '', {}
     for d in rows:
         if mode == 'openclaw':
             if d.get('type') == 'session':
                 claw = clean_id(d.get('id'))
+                header = d
             elif claw and d.get('type') == 'message' and not robot(d):
                 msg = obj(d.get('message'))
                 if msg.get('role') == 'user':
                     if owned(msg, actor) and d.get('session_id', claw) == claw:
-                        yield prompt(claw, d.get('timestamp'), msg.get('content'), clean_id(d.get('id')))
+                        yield prompt(claw, d.get('timestamp'), msg.get('content'), clean_id(d.get('id')),
+                                     target=recipient(header, d, msg))
                     else:
                         note('ambiguous_actor')
             continue
@@ -301,6 +306,7 @@ def local_messages(rows, source, mode, fallback, actor, note):
                 if source == 'copaw' and not owned(msg, actor):
                     note('ambiguous_actor')
                     continue
-                yield prompt(sid, msg.get(field), msg.get('content'), clean_id(msg.get('id')), cwd)
+                yield prompt(sid, msg.get(field), msg.get('content'), clean_id(msg.get('id')), cwd,
+                             target=recipient(d, msg) if source == 'copaw' else ())
             elif msg.get('role') == 'assistant' and msg.get('model'):
                 yield Raw(sid, msg.get(field), msg['model'], '', cwd, 'model')

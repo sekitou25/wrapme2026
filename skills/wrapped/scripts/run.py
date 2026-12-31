@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Create a single offline, eight-page WrapMe report. No dialogue or cloud calls."""
+"""AI 员工年度匿名调查。仅分析本地记录，不调用模型服务。"""
 from collections import Counter
 import json
 from pathlib import Path
 import sys
 
 import build
+import survey
 from context import Context, LOCAL, NAMES, WEB, CORE, common_cli
 from history import BAD
+from partners import ranking
 from sessions import collect, guard_output, stop
-from support import Invalid, save_json
+from support import Invalid, save_json, decode
 
 
 def compose(ctx, c, history, stats):
@@ -45,13 +47,14 @@ def compose(ctx, c, history, stats):
     if any(x.startswith('saved') for x in history.used.values()):
         notes.append('含已保存月摘要，文字分析仅含仍可读取的输入')
     if stats['precision_counts']['day_only']:
-        notes.append('%d 条仅有日期，未计入小时图' % stats['precision_counts']['day_only'])
+        notes.append('%d 条仅有日期，未参加时分比较' % stats['precision_counts']['day_only'])
     for source, field, unit in (('claude_code','cleanupPeriodDays',' 天'),('gemini_cli','sessionRetention','')):
         val = c.retention.get(source,{}).get(field)
         if val is not None and c.cov[source]['accepted']:
             notes.append('%s 保留设置 %s%s' % (NAMES[source], val, unit))
 
-    sources = [dict(name=k,count=v) for k,v in sorted(t['by_agent'].items(),key=lambda pair:(-pair[1],pair[0]))]
+    sources = [dict(name=k, count=v, sessions=len(history.tool_sessions[k]), unlinked=v-history.linked[k])
+               for k,v in sorted(t['by_agent'].items(),key=lambda pair:(-pair[1],pair[0]))]
     if c.imported:
         notes.append('含用户导入')
     if any(NAMES[s] in t['by_agent'] for s in NAMES if s not in CORE and s not in WEB) or any(
@@ -85,7 +88,7 @@ def compose(ctx, c, history, stats):
                 start=p.first.isoformat(), end=p.last.isoformat() if p.last else '',
                 cutoff=p.end.astimezone(p.tz).isoformat(timespec='seconds'), timezone=p.zone)
     return dict(source='personal', kind=stats['period']['kind'], label=label, year=p.first.year,
-                toDate=p.end<p.stop, sources=sources, reportMeta=meta, diagnostic=diagnostic,
+                toDate=p.end<p.stop, sources=sources, agents=ranking(c), reportMeta=meta, diagnostic=diagnostic,
                 overview=dict(inputs=count, sessions=t['sessions'], activeDays=t['active_days'],
                               unknownSession=stats['unknown_session_prompts']),
                 **stats['highlights'])
@@ -93,7 +96,11 @@ def compose(ctx, c, history, stats):
 
 def cli():
     ap = common_cli()
+    ap.description=__doc__
     ap.set_defaults(standalone=True)
+    editor=ap.add_mutually_exclusive_group()
+    editor.add_argument('--brief',action='store_true',help='仅向本次调用返回筛选后的候选材料，不写文件')
+    editor.add_argument('--answer-stdin',action='store_true',help='从标准输入读取当前 Agent 的 JSON 答卷，重新核对依据')
     ap.add_argument('--settings', action='store_true')
     ap.add_argument('--out')
     ap.add_argument('--data-out', help='optional private copy of the projected report JSON')
@@ -110,7 +117,23 @@ def execute(args, clock=None):
                     config=ctx.policy.exists, enabled=[s for s in LOCAL if ctx.policy.enabled(s)],
                     imports=[s for s in NAMES if ctx.policy.enabled(s,'import')], git=False)
     c, history, stats = collect(ctx)
-    data = compose(ctx, c, history, stats)
+    facts,_ = build.validate(compose(ctx, c, history, stats))
+    options=survey.material(facts,c)
+    if args.brief:
+        if args.open or args.data_out or args.out:
+            raise Invalid('brief_is_read_only')
+        return survey.brief(facts,options)
+    answers=None
+    if args.answer_stdin:
+        if sys.stdin.isatty():
+            raise Invalid('missing_answers')
+        raw=sys.stdin.buffer.read(16385)
+        if not raw or len(raw)>16384:
+            raise Invalid('answer_size')
+        answers=decode(raw)
+        if not isinstance(answers,dict):
+            raise Invalid('answer_format')
+    data,_=build.validate(survey.assemble(facts,options,answers))
     page = guard_output(ctx, args.out or Path.home()/'wrapped'/('wrapped-'+ctx.period.key+'.html'))
     if args.data_out:
         target = guard_output(ctx, args.data_out)
@@ -126,7 +149,7 @@ def execute(args, clock=None):
     info['warnings'].extend(sorted(ctx.notes))
     return dict(**info, status='partial' if info['warnings'] else data['reportMeta']['state'],
                 period_key=ctx.period.key, totals=stats['totals'], peak_hour=stats['peak_hour'],
-                pages=8, visible_pages=len(data['evidence']['route']), coverage=data['reportMeta']['coverageText'],
+                edition=data['survey']['author'], pages=8, visible_pages=len(data['evidence']['route']), coverage=data['reportMeta']['coverageText'],
                 diagnostic=data['diagnostic'], live=data['live'], quotable=data['evidence']['available'])
 
 

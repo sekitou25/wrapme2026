@@ -103,7 +103,7 @@ def question_for(text):
 
 # An isolated utterance must have its own conversational shape. The grammar
 # licenses complete imperatives, never a substring assembled across turns.
-SPOKEN = re.compile(r'^(?:稍等|慢点|等等|([等停歇缓想看听试说忍放])一\1|'
+SPOKEN = re.compile(r'^(?:往[里外左右上下前后][收挪移推拉]一点|稍等|慢点|等等|([等停歇缓想看听试说忍放])一\1|'
                     r'[等停歇缓想看听试说忍放](?:一?会儿?|片刻|一阵子?|一下子?|一遍|一次))[啊呀吧啦嘛呢哦呗]?$')
 
 
@@ -154,7 +154,7 @@ def curiosity(text):
 
 
 # These are linguistic cues, not subjects. Only materialize selected lines, never the index.
-ACTION = re.compile(r'陪|聊|讨论|比较|对比|分析|检查|确认|制作|设计|画|解释|查证|安排|尝试|练习|学习|了|要|做|在|把|让|先|试|见|到|能|想|有|得|来|去|还|需要|改|换|不|用|完|请|再|给|希望|会|好|太|还是|原来|最后|帮|可以|决定|发现|打算|似乎')
+ACTION = re.compile(r'折一|放进|陪|聊|讨论|比较|对比|分析|检查|确认|制作|设计|画|解释|查证|安排|尝试|练习|学习|了|要|做|在|把|让|先|试|见|到|能|想|有|得|来|去|还|需要|改|换|不|用|完|请|再|给|希望|会|好|太|还是|原来|最后|帮|可以|决定|发现|打算|似乎')
 SNAG = re.compile(r'怎么|如何|为什么|哪[里儿]|奇怪|不行|没法|不到|不了|失败|可是|总是|没能|还是|偏偏|反而|但是|只有|却|太|[?？]')
 CHANGE = re.compile(r'^(?:把|改|换|让)|用.+(?:代替|替换)|只留|挪|先.+再|试了|不要.+[，,]|改成|换成|终于|改用|变成|重新|调整|这样|结果|这次|这回|解决')
 IMAGINE = re.compile(r'假如|假设|如果|要是|倘若|会不会|有一天|想象|会怎样')
@@ -433,7 +433,7 @@ def reading_order(events, ev, quote, timeline, portrait):
     return sorted(pages)
 
 
-def analyze(collector,busiest=None):
+def analyze(collector,busiest=None,*,legacy_portrait=False):
     period = collector.period
     sessions, phrases = defaultdict(list), defaultdict(list)
     events, trusted = [],[]
@@ -450,7 +450,7 @@ def analyze(collector,busiest=None):
             sessions[sid].append(t)
         if t.key and len(t.text)<=40:
             phrases[t.key].append(t)
-        if t.key and not NEGATED.search(t.text):
+        if legacy_portrait and t.key and not NEGATED.search(t.text):
             trusted.append(event)
         if isinstance(event.when,dt.datetime):
             local = event.when.astimezone(period.tz)
@@ -594,7 +594,7 @@ def analyze(collector,busiest=None):
         used.update(t.text for t in other)
 
     witnesses = []
-    portrait = classify(trusted,period,witnesses)
+    portrait = classify(trusted,period,witnesses) if legacy_portrait else None
     repeated = {hit.sid} if quote and adjacent and adjacent==busy_line else set()
     note = observation(phrases,sessions,used,portrait,witnesses,events,repeated)
     evidence = dict(available=sum(bool(t.text) for t in events),limited=limited,peak=busy['date'],

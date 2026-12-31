@@ -1,4 +1,4 @@
 interface:
-  display_name: "/wrapped"
-  short_description: "从已授权的本地会话生成离线 AI 对话回顾，按材料显示一至八页。"
-  default_prompt: "请用 $wrapped 按现有权限生成《WrapMe 2026 · 这一年，AI 眼里的你》八页主题本地回顾，材料有限时精简，直接打开或交付单文件 HTML，不安装、不上传、不追问。"
+  display_name: "AI 员工年度匿名调查"
+  short_description: "让你的 AI 员工从已授权的本人发言里选故事，写一份离线答卷。"
+  default_prompt: "请用 $wrapped 在已有权限内生成《AI 员工年度匿名调查》，根据本次筛选的本人发言写答卷、外号和寄语，材料不足就精简，直接打开或交付离线 HTML，不安装、不上传、不追问。"

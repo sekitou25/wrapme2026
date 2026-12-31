@@ -4,7 +4,6 @@ import argparse
 import base64
 import datetime as dt
 import hashlib
-import html as html_lib
 import json
 from pathlib import Path
 import re
@@ -12,10 +11,12 @@ import subprocess
 import sys
 import webbrowser
 
+import survey
 from context import NAMES
 from insights import QUESTIONS, quote_key, question_for, curiosity, public_line
 from topics import aligned, intent
 from personality import MAKING, PROFILES, TITLE
+from partners import display
 from support import (MONTHS, Invalid, atomic, decode, local_path, private_things, read_json,
                      read_bytes, state_dir, CONTROL)
 
@@ -25,6 +26,8 @@ SAMPLE = TEMPLATE.parents[3]/'examples/wrapped-demo.html'
 # All free text is explicit. No raw conversations, runner state, previous plans or path fields.
 POINT = dict(date=str,text=str,excerpt=bool)
 MEMBERS = [dict(entry=int,scene=int,date=str)]
+TOOL = dict(name=str,count=int,sessions=int,unlinked=int)
+AGENTS = [dict(name=str,tool=str,count=int,sessions=int,ordinal=int)]
 EVIDENCE = dict(route=[int],members=MEMBERS,available=int, limited=bool, peak=str, peakCount=int,
                 busy=[POINT],ask=[POINT],night=[POINT],speech=[POINT],adjacent=[POINT],relation=str,
                 turns=[POINT],oneDay=bool,ordered=bool,wonder=[POINT],request=bool,other=[POINT],mode=str,
@@ -32,7 +35,7 @@ EVIDENCE = dict(route=[int],members=MEMBERS,available=int, limited=bool, peak=st
 SCHEMA = dict(
     diagnostic=dict(code=str,files=int,read=int,valid=int,undated=int),evidence=EVIDENCE,
     kind=str, label=str, year='year', source=str, toDate=bool,
-    sources=[dict(name=str,count=int)],
+    sources=[TOOL], agents=AGENTS,
     reportMeta=dict(version=int, periodKey=str, state=str, start=str, end=str, cutoff=str,
                     coverageText=str, timezone=str),
     overview=dict(inputs=int, sessions=int, activeDays=int, unknownSession=int),
@@ -45,8 +48,21 @@ SCHEMA = dict(
 )
 
 
+# Current HTML receives only elected evidence. The v2/v3 schema remains an input decoder.
+DISPLAY = {k:v for k,v in SCHEMA.items() if k in (
+    'kind','label','year','source','toDate','sources','agents','diagnostic','reportMeta',
+    'overview','live','latest')}
+DISPLAY.update(evidence=dict(peak=str,peakCount=int,route=[int],available=int,limited=bool),
+               survey=dict(author=str,alias=str,motif=str,echo=str,wish=str,
+                           cards=[dict(kind=str,count=int,points=[POINT],line=str)]))
+
+
 def template():
-    return TEMPLATE.read_text(encoding='utf-8')
+    page = TEMPLATE.read_text(encoding='utf-8')
+    marker = '/* WRAPPED_ANNUAL */'
+    if page.count(marker) != 1:
+        raise Invalid('invalid_template')
+    return page.replace(marker, TEMPLATE.with_name('annual.js').read_text(encoding='utf-8'))
 
 
 def template_data():
@@ -63,14 +79,18 @@ def project(value, rule, warnings, path='data'):
     if isinstance(rule, dict) and isinstance(value, dict):
         if set(value)-set(rule):
             warnings.add('unknown fields omitted')
-        optional = {'question','latest','quote','conversation','timeline','portrait','evidence','diagnostic'} if rule is SCHEMA else set()
+        optional = {'question','latest','quote','conversation','timeline','portrait','evidence','diagnostic','agents'} if rule is SCHEMA else set()
+        if rule is DISPLAY:
+            optional = {'agents','latest','diagnostic'}
+        if rule is TOOL:
+            optional = {'sessions','unlinked'}  # older reports have only tool counters
         if rule is EVIDENCE:
             optional = {'members','route'}  # v3 reports made before adaptive navigation
         if set(rule)-set(value)-optional:
             raise Invalid('missing_field_'+path)
         return {k: project(v, rule[k], warnings, path+'.'+k) for k, v in value.items()
                 if k in rule and not (k in optional and v is None)}
-    if isinstance(rule, list) and isinstance(value, list) and len(value) <= (250000 if rule is MEMBERS else 100):
+    if isinstance(rule, list) and isinstance(value, list) and len(value) <= (250000 if rule is MEMBERS or rule is AGENTS else 100):
         return [project(item, rule[0], warnings, path+'[]') for item in value]
     if rule == 'year' and type(value) in (str, int):
         rule = str if isinstance(value, str) else int
@@ -216,12 +236,40 @@ def validate_evidence(d,start,end):
         raise Invalid('invalid_observation_fields')
 
 
+def validate_ranking(d):
+    tools = {s['name']: s for s in d['sources']}
+    for tool in tools.values():
+        if 'sessions' in tool or 'unlinked' in tool:
+            if ('sessions' not in tool or 'unlinked' not in tool
+                    or tool['sessions'] > min(d['overview']['sessions'], tool['count']-tool['unlinked'])
+                    or bool(tool['sessions']) != (tool['count'] > tool['unlinked'])):
+                raise Invalid('invalid_tool_sessions')
+    remaining = {k: s['count'] for k,s in tools.items()}
+    labels = set()
+    total = 0
+    for a in d.get('agents', []):
+        tool = a['tool']
+        label = (tool, a['name'], a['ordinal'])
+        if (tool == 'Other' or tool not in tools or label in labels or not display(a['name'])
+                or not 1 <= a['sessions'] <= min(a['count'], tools[tool].get('sessions', 0))
+                or a['count'] > remaining[tool] or a['ordinal'] > len(d['agents'])):
+            raise Invalid('invalid_agent')
+        remaining[tool] -= a['count']
+        labels.add(label)
+        total += a['count']
+    if total > d['live']:
+        raise Invalid('invalid_agent_total')
+
+
 def validate(data):
     warnings = set()
-    d = project(data, SCHEMA, warnings)
+    current = isinstance(data,dict) and isinstance(data.get('reportMeta'),dict) and data['reportMeta'].get('version')==4
+    if current and {'portrait','quote','hours'}.intersection(data):
+        raise Invalid('unexpected_legacy_field')
+    d = project(data, DISPLAY if current else SCHEMA, warnings)
     key = slug(d)
     meta, stats = d['reportMeta'], d['overview']
-    if (meta['version'] not in (2,3) or meta['periodKey'] != key or d['source'] not in ('personal','sample')
+    if (meta['version'] not in (2,3,4) or meta['periodKey'] != key or d['source'] not in ('personal','sample')
             or meta['state'] not in ('ok','partial','empty') or not meta['timezone']):
         raise Invalid('invalid_report_metadata')
     try:
@@ -241,18 +289,23 @@ def validate(data):
             or total and (not end or not stats['activeDays'] or meta['state']=='empty')
             or end and stats['activeDays']>(end-start).days+1 or live>total):
         raise Invalid('invalid_overview')
-    hours = d['hours']
+    validate_ranking(d)
+    hours = d.get('hours')
     latest, quote, q = d.get('latest'), d.get('quote'), d.get('question')
-    if len(hours)!=24 or sum(hours)>live or bool(sum(hours))!=bool(latest):
+    if not current and (len(hours)!=24 or sum(hours)>live or bool(sum(hours))!=bool(latest)):
         raise Invalid('invalid_hours')
     if latest:
         try:
             instant = dt.datetime.strptime(latest['date']+' '+latest['time'], '%Y-%m-%d %H:%M:%S')
         except ValueError:
             raise Invalid('invalid_latest')
-        if (not start<=instant.date()<=end or not 1<=latest['tied']<=hours[instant.hour]
+        candidates=live if current else hours[instant.hour]
+        if (not end or not start<=instant.date()<=end or not 1<=latest['tied']<=candidates
                 or instant.strftime('%H:%M:%S') != latest['time']):
             raise Invalid('invalid_latest')
+    if current:
+        survey.validate(d,start,end)
+        return d, sorted(warnings)
     validate_evidence(d,start,end)
     if q and (meta['version']==2 and q['text'] not in QUESTIONS or not 2<=q['sessions']<=stats['sessions']
               or not q['sessions']<=q['mentions']<=live or not 1<=q['tied']<=live//q['sessions']):
@@ -311,15 +364,18 @@ def csp_hash(body):
 
 def render(data):
     d, _ = validate(data)
+    if d['reportMeta']['version']!=4:
+        d,_=validate(survey.assemble(d,survey.material(d)))
     page = template().replace('\r\n','\n').replace('\r','\n')
+    names = {'Doubao':'豆包', 'Yuanbao':'腾讯元宝', 'Zhipu Qingyan':'智谱清言', 'Ernie':'文心一言', 'Other':'来源未知'}
+    labels = {s['name']:names.get(s['name'],s['name']) for s in d['sources']}
+    page = page.replace('/* WRAPPED_TOOL_LABELS */', json.dumps(labels, ensure_ascii=False), 1)
     if len(BLOCK.findall(page)) != 1 or page.count('<!-- WRAPPED_CSP -->') != 1:
         raise Invalid('invalid_template')
     blob = json.dumps(d, ensure_ascii=False, allow_nan=False, indent=1)
     for ch in '<>&\u2028\u2029':
         blob = blob.replace(ch, '\\u%04x' % ord(ch))
     page = BLOCK.sub(lambda m: m[1]+'\n'+blob+'\n'+m[3], page, count=1)
-    title = ('合成示例 · ' if d['source']=='sample' else '')+'WrapMe '+d['reportMeta']['periodKey']+' · '+('这一年' if d['kind']=='year' else '这个月')+'，AI 眼里的你'
-    page = page.replace('<title>Wrapped</title>', '<title>'+html_lib.escape(title)+'</title>', 1)
     scripts = re.findall(r'<script>(.*?)</script>', page, re.S)
     styles = re.findall(r'<style>(.*?)</style>', page, re.S)
     if len(scripts) != 1 or len(styles) != 1 or decode(BLOCK.search(page)[2]) != d:

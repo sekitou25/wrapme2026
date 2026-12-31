@@ -14,8 +14,8 @@ class Matching(Case):
     def view(self, case):
         if case:
             put(self.imp/'other'/'proof.jsonl',messages(case))
-        self.status=self.report('--period','2026','--no-save')
-        return json.loads(build.BLOCK.search(Path(self.status['output']).read_text())[2])
+        self.status,analysis=self.analysis('--period','2026','--no-save')
+        return analysis
 
     def check_ids(self, case, indices):
         d=self.view(case)
@@ -38,12 +38,13 @@ class Matching(Case):
 
     def test_second_example_is_generated_from_the_same_isolated_pipeline(self):
         page=(ROOT/'examples/wrapped-workshop.html').read_text(encoding='utf8')
-        self.assertEqual(page,comparison(WOOD))
+        from make_example import exercise,BENTO
+        self.assertEqual(page,exercise('bento'))
         doc=json.loads(build.BLOCK.search(page)[2])
         self.assertEqual(doc['source'],'sample')
-        self.assertEqual(doc['overview']['inputs'],len(WOOD))
-        self.assertEqual(doc['portrait']['celebrity'],'鲁班')
-        self.assertEqual([m['entry'] for m in doc['evidence']['members']],[1,5,17,19])
+        self.assertEqual(doc['overview']['inputs'],len(BENTO))
+        self.assertEqual(doc['survey']['alias'],'饭盒船长')
+        self.assertNotIn('portrait',doc)
 
     def test_result_complements_match_listener_and_source(self):
         rows=[
@@ -85,7 +86,7 @@ class Matching(Case):
         self.assertEqual(d['quote']['count'],3)
         self.assertEqual(d['evidence']['adjacent'][0]['text'],WOOD[12][2])
         self.assertEqual(d['evidence']['route'],list(range(8)))
-        self.assertEqual(self.status['visible_pages'],8)
+        self.assertEqual(self.status['visible_pages'],len(json.loads(build.BLOCK.search(Path(self.status['output']).read_text())[2])['evidence']['route']))
 
     def test_affected_person_and_result_not_organization(self):
         d=self.check_ids(WALK,[1,5,13])

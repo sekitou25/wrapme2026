@@ -2,6 +2,7 @@
 import re
 
 from context import NAMES, resolve
+from partners import recipient
 from support import Invalid, arr, obj, clean_id
 from adapters.records import Raw, content, robot, prompt, single_text
 
@@ -216,7 +217,10 @@ def structured(rows, expected):
             else:
                 form, records = 'wrapped.chat.v1', []
                 sid = clean_id(d.get('session_id'))
-                if not sid or robot(d):
+                # A single automated row in JSONL must not discard adjacent human rows.
+                if robot(d) or robot(top):
+                    continue
+                if not sid:
                     raise Invalid('missing_session')
                 for msg in map(obj, arr(d['messages']) if 'messages' in d else [d]):
                     if 'provider' in msg:
@@ -230,7 +234,7 @@ def structured(rows, expected):
                         roots = tuple(x for row in (top,d,msg) for key in ('cwd','project','projectPath')
                                       for x in [row.get(key)] if isinstance(x, str) and x)
                         records.append(prompt(sid, msg.get('timestamp'), msg.get('content'),
-                                           clean_id(msg.get('id')), roots))
+                                           clean_id(msg.get('id')), roots, target=recipient(d, msg)))
             if fmt and fmt != form:
                 raise Invalid('mixed_formats')
             fmt = form

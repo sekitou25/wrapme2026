@@ -12,6 +12,7 @@ import unicodedata
 
 from adapters import discovery, imports, records, sqlite_ro
 from context import AG, LOCAL, NAMES, WEB
+from partners import CONFLICT
 from support import (MAX_FILE, MAX_JSON, MAX_LINE, Invalid, decode, digest, obj,
                      read_bytes, read_json, reader, safe_text)
 
@@ -134,6 +135,14 @@ class Event:
     parent: str = ''
     copied_at: object = None
     literal: bool = True
+    recipient: tuple = ()
+
+    def reconcile_recipient(self, other):
+        # A carrier with no name is not a vote against an exact, named copy.
+        if self.weak != other.weak or (self.recipient and other.recipient and self.recipient != other.recipient):
+            self.recipient = CONFLICT
+        elif other.recipient:
+            self.recipient = other.recipient
 
     @property
     def group(self):
@@ -210,7 +219,7 @@ class Collector:
             elif mode == 'codex':
                 yield from records.codex(it)
             elif mode.startswith('agy'):
-                yield from records.agy(it, path.parents[2].name)
+                yield from records.agy(it, path.parents[2].name, source)
             elif mode == 'gemini':
                 yield from records.gemini(it, path.stem, cwd)
             elif mode == 'history':
@@ -267,8 +276,14 @@ class Collector:
         self.kept_bytes += len(body.encode())
         if self.n > FORMAT_LIMIT or self.kept_bytes > (128 << 20):
             raise Invalid('event_limit')
+        target = raw.recipient
+        if target and target != CONFLICT:
+            name = target[1].casefold()
+            hidden = any(k and (k.casefold() == name or len(k) >= 8 and k.casefold() in name)
+                         for k in (raw.sid,raw.mid))
+            target = CONFLICT if hidden else (source, *target)
         return Event(source, raw.sid, raw.mid, raw.kind, stamp, body, fingerprint, cwd, mode, self.index,
-                     raw.parent, raw.copied_at, raw.literal and body == raw.text.strip())
+                     raw.parent, raw.copied_at, raw.literal and body == raw.text.strip(), target)
 
     def update(self, source, sid, day, mode):
         cov = self.cov[source]
@@ -476,6 +491,7 @@ class Collector:
             strong = (e.kind, e.mid) if e.mid and e.sid else None
             if strong and strong in by_id:
                 known = by_id[strong]
+                known.reconcile_recipient(e)
                 if known.weak != e.weak:
                     self.note(e.source, 'id_conflict')
                 self.cov[e.source]['duplicates'] += int(e.kind == 'prompt')
@@ -487,6 +503,7 @@ class Collector:
                     carriers.add(e.file)
                     break
             if match:
+                match.reconcile_recipient(e)
                 self.cov[e.source]['duplicates'] += int(e.kind == 'prompt')
                 if strong:
                     by_id[strong] = match
