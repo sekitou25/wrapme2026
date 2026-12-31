@@ -182,6 +182,7 @@ class History:
         self.policy = ctx.policy
         self.enabled = {s for s in LOCAL if self.policy.enabled(s)}
         self.pending = defaultdict(dict)
+        self.written = 0
         self.used = {}
         self.as_of = {}
 
@@ -355,6 +356,7 @@ class History:
                     if obj(data['groups'].get(name)).get('as_of', '') <= part['as_of']:
                         data['groups'][name] = part
                 save_json(target, data)
+                self.written += 1
             finally:
                 os.close(fd)
                 with contextlib.suppress(FileNotFoundError):

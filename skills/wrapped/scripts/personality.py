@@ -24,12 +24,12 @@ PROFILES = (
 PAIRS = tuple((re.compile(a,re.I),re.compile(b,re.I)) for a,b in (
     (r'分工|分配|指派|拆分|派给|安排|分别|协调|调度|派出|委派',r'角色|团队|负责|并行|任务|汇总|协作|代理|智能体|agents?|组员'),
     (r'创业|产品|商业|市场|生意|订阅|用户增长|生意|mvp',r'获客|付费|盈利|商业模式|定价|收入|成本|转化|变现|留存|需求验证|增长策略'),
-    (r'实验|假设|对照|检验|变量|验证|测量',r'对照组?|实验组|变量|复现|样本|指标|数据|测量|验证|假设|实验设计|a/b'),
+    (r'实验|假设|对照|检验|变量|验证|测量|分两组|分成两份|各试一次|各做一份|各留一份',r'对照组?|实验组|变量|复现|样本|指标|数据|测量|验证|假设|实验设计|a/b|比较|比一比|看看哪|哪个更|哪份更'),
     (r'设计|创作|绘制|画一|做一|写一|构思|生成|绘画|海报|插画|作曲|摄影',r'配色|构图|色调|插画|海报|水彩|油画|剪纸|手绘|留白|画风|风格|旋律|诗歌|分镜|故事|字体|角色设定'),
     (r'查证|查找|核实|核查|查一查|查一下|验证|找出|给出|追溯|求证|提供|确认|列出|找一下',r'依据|证据|出处|来源|原始文献|原文|引用|可信度|真假|真伪|事实|原始数据'),
     (r'反驳|反例|反方|辩论|质疑|反对|挑战|反证|驳倒',r'结论|立场|论点|论证|观点|假设|理由|逻辑|命题|主张|说法|论据'),
     (r'讲解|教我|解释|学习|学会|入门|讲讲|讲清楚|理解|说说|从头讲|学一下',r'原理|举例|例子|步骤|一步步|循序渐进|零基础|入门|基础|为什么|通俗|小白|练习|概念|推导'),
-    (r'方案|预案|选项|选择|备选|路线|决策|策略|计划',r'对比|风险|利弊|推演|权衡|取舍|如果|应对|比较|优缺点|后果|优劣|可行性'),
+    (r'方案|预案|选项|选择|备选|路线|决策|策略|计划|备用办法|哪个更适合|哪个更划算',r'对比|风险|利弊|推演|权衡|取舍|如果|应对|比较|优缺点|后果|优劣|可行性|万一|分别有什么坏处'),
     (r'开发|制作|实现|构建|创建|搭建|写个|写一个|写一段|写份|写一个|写脚本|做个|做一个|编写|造个|做一款|帮我写',r'脚本|插件|工具|应用|小程序|机器人|自动化|自动处理|自动整理|原型|程序|工作流|网页'),
     (r'陪我|一起|想和你|跟你|想找人|和我|想聊|听我|说说话',r'聊|说说|聊天|谈谈|说话|分享|今天|故事|睡不着|心情|说一说|听我说'),
     (r'为什么|为何|如果|假如|怎么|能不能|如何|会不会|是否|要是|是什么|怎样|什么样|吗|呢|[?？]',r'.'),
@@ -55,10 +55,21 @@ def domains(text):
     return {i for i,pat in enumerate(DOMAINS) if pat.search(text)}
 
 
-def classify(events, period):
+# Combining a means, a physical operation and a result is common in everyday
+# making as well as in software. A material noun or a lone verb never votes.
+HANDWORK = re.compile(
+    r'(?:用|拿|靠|利用)[^，。！？]{2,12}(?:搭|拼|缝|制|搭建|编|改|做|钉|粘|裁|折|织|焊|装|扎|造|刻|编织)'
+    r'(?:一个|一只|一条|一件|一个能|出|成|个|了个|了一个|一张|一块|一座|一把|一套)[^，。！？]{2,}|'
+    r'(?:把|将)[^，。！？]{2,12}(?:缝|拼|做|装|编|焊|折|制|改造|组装|改|钉|搭|拆|织|扎|裁)成[^，。！？]{2,}')
+MAKING = ('从材料到手作成品','你在不同的对话里提过用什么、怎么动手，以及想把它做成什么。')
+
+
+def classify(events, period, witnesses=None):
     """Input has already passed ownership, period, privacy, integrity and noise checks."""
     signals = defaultdict(list)
     explored = set()
+    manual = 0
+    matched = defaultdict(list)
     for e in events:
         if not e.sid or e.text in TEMPLATE_LINES:
             continue
@@ -67,9 +78,16 @@ def classify(events, period):
         hour = e.when.astimezone(period.tz).hour if timed else None
         for i,(a,b) in enumerate(PAIRS):
             left = a.search(e.text)
-            if not left:
+            craft = i==8 and HANDWORK.search(e.text)
+            if not left and not craft:
                 continue
-            if i == 10:
+            # An unrelated recurrence earlier in a sentence is not an edit request.
+            if i == 11 and not re.search(r'上一版|上版|另一版|换一版|第[一二三]版|改回|重来|继续改|重新|'
+                                         r'再(?:给我|来|要|帮我|稍微|试着|做|写|把.{0,6})?.{0,2}(?:一版|改|调|换|润色|精简|短|删|微调|修|优化|重写|重做)',e.text):
+                continue
+            if craft:
+                manual += 1
+            elif i == 10:
                 topics = domains(e.text)
                 if not topics:
                     continue
@@ -81,6 +99,8 @@ def classify(events, period):
                     continue
             date = day-dt.timedelta(days=1) if i==9 and hour<6 else day
             signals[i].append((e.session,date,len(e.text)))
+            if witnesses is not None:
+                matched[i].append(e)
     ranked = []
     for i, rows in signals.items():
         sessions = len({s for s,_,_ in rows})
@@ -92,7 +112,11 @@ def classify(events, period):
         return None
     ranked.sort(key=lambda r:(-r[0],-r[1],-r[2],r[3]))
     sessions,days,count,i = ranked[0]
+    if witnesses is not None:
+        witnesses.extend(matched[i])
     name,celebrity,partner,joke,signal,reading = PROFILES[i]
+    if i==8 and manual==count:
+        signal,reading=MAKING
     per_session = Counter(s for s,_,_ in signals[i])
     return dict(index=i,title=name,celebrity=celebrity,partner=partner,joke=joke,signal=signal,reading=reading,
                 sessions=sessions,days=days,count=count,

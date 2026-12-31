@@ -82,7 +82,7 @@ def summarize(c, history):
                            days_open=(dt.date.fromisoformat(end)-dt.date.fromisoformat(start)).days+1)
     totals = dict(prompts_you_typed=size, sessions=sessions, active_days=len(days), by_agent=dict(b['agents'].most_common()),
                   longest_streak_days=streak(days), busiest_day=dict(date=busiest, prompts=days[busiest]) if busiest else None)
-    highlights = analyze(c)
+    highlights = analyze(c, totals['busiest_day'])
     quote = highlights['quote']
     sources, starts = {}, {}
     for s, cov in c.cov.items():

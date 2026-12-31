@@ -114,7 +114,10 @@ dialog::backdrop{background:#0c102b85}
 dialog h2{font-size:24px;margin:0 0 18px}
 dialog p,dialog li{line-height:1.75;font-size:15px;overflow-wrap:anywhere}
 dialog p+p{margin-top:10px}
-dialog button{float:right;width:38px;height:38px;border-radius:50%;background:#1616160c;font-size:24px;line-height:1}
+#dismiss{float:right;width:38px;height:38px;border-radius:50%;background:#1616160c;font-size:24px;line-height:1}
+#notes .actions{margin:16px 0 0;justify-content:center}
+#notes .actions button,#sourceList button{white-space:nowrap;line-height:1.4;border-color:currentColor;min-height:44px}
+#sourceList button{text-decoration:underline;text-underline-offset:3px}
 dialog ul{margin:10px 0;padding-left:1.2em}
 dialog small{display:block;margin-top:18px;line-height:1.6;opacity:.7}
 @media(hover:hover){#next:hover{transform:translateX(3px)}#previous:not(:disabled):hover{background:var(--soft)}.chips button:hover:before{opacity:1}#why:hover{text-decoration:underline}}
@@ -201,7 +204,7 @@ body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2
 .curl{width:24%;position:absolute;left:0;top:calc(50% - 10%);z-index:2;transform:rotate(50deg);color:#251c2d}
 .current .letter{animation:drop .72s var(--ease) backwards}.current .letter:last-child{animation-delay:.28s}
 @keyframes drop{from{opacity:0;transform:translate(12px,-40px) rotate(10deg)}}
-.final{grid-template-rows:1fr 1fr;row-gap:28px}
+.final{grid-template-rows:auto auto;align-content:center;row-gap:28px}
 .final .copy{grid-row:1;grid-column:1;align-self:end}
 #posterBox{grid-row:1/3;grid-column:2;display:grid;place-items:center;align-self:center;margin:0}
 #poster{max-width:99%;width:min(49vh,425px);height:auto;box-shadow:0 1.2em 3.2em #0a022942;border-radius:12px;display:block}
@@ -246,6 +249,95 @@ body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2
   .final{row-gap:8px;padding-block:6px}#poster{width:min(83%,36svh)}
   .final .actions button{padding:10px 12px}.final.has-poster #caution{max-width:20em;margin-inline:auto}
 }
+/* Give voice and reading order priority over ornaments. */
+.eyeline:empty,.memory:empty,.detail:empty,.sequence:empty,.blurb:empty,#nightOwner:empty{display:none}
+.eyeline,.memory small,.sequence small{display:block;color:var(--accent);font-weight:700;font-size:clamp(14px,1.23vw,20px);line-height:1.5;letter-spacing:.025em}
+.eyeline{margin:clamp(22px,4.2svh,60px) 0 0}.eyeline+.title{margin-top:1.8svh}
+.memory{border-left:4px solid var(--accent);padding-left:1em;margin-top:clamp(18px,3.7svh,48px);max-width:35em}
+.memory blockquote,.sequence blockquote{font-size:clamp(19px,min(1.95vw,3.2svh),37px);font-weight:650;line-height:1.48;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:pretty}
+.memory blockquote{margin-top:6px}
+.sequence{display:grid;gap:clamp(14px,2.4svh,32px);position:relative}
+.sequence>div{position:relative;padding-left:24px}
+.sequence>div:before{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--accent);top:.45em;left:0}
+.sequence>div:not(:last-child):after{content:"";position:absolute;width:1px;background:var(--accent);opacity:.4;top:1.25em;bottom:-2.4svh;left:4px}
+.sequence blockquote{margin-top:3px;font-size:clamp(17px,min(1.62vw,2.95vh),32px)}
+#question.long,#curious.long{font-size:clamp(30px,min(3.48vw,6vh),68px);line-height:1.34;max-width:14em}
+#turns{font-size:clamp(65px,min(9vw,13svh),176px)}
+#longHeadline{font-size:clamp(21px,2vw,36px);margin-top:2.6svh}
+#turns:empty,#longDetail:empty{display:none}
+#whyLine{margin-bottom:2.4svh;font-size:clamp(19px,1.8vw,34px);line-height:1.4}
+.final:not(.has-poster){grid-template-rows:auto auto;align-content:center}
+.final:not(.has-poster) .copy,.final:not(.has-poster) .actions{grid-column:1/3}
+.final:not(.has-poster) #examples{grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));max-width:1060px}
+.final:not(.has-poster) #examples>div{padding:18px 22px;background:var(--soft);border-radius:12px}
+.final:not(.has-poster) #examples>div:before,.final:not(.has-poster) #examples>div:after{display:none}
+.final:not(.has-poster) #examples blockquote{font-size:clamp(21px,2.18vw,37px)}
+.final:not(.has-poster) .copy{align-self:center}
+.final:not(.has-poster) #reveal{max-width:17em}
+.final.has-poster #reveal{font-size:min(4.5vw,7.5svh);margin-block:2.8svh 1svh}
+#caution{margin-top:2svh}
+#profileHint{display:none}
+.slide.tight .layout{row-gap:10px;padding-block:8px}
+.slide.tight .art>svg{width:min(60%,23svh)}
+.slide.tight .title,.slide.tight .summary,.slide.tight .eyeline,.slide.tight .memory,.slide.tight .metrics{margin-block:12px 6px}
+.slide.tight .sequence{gap:9px}
+.slide.tight .memory blockquote,.slide.tight .sequence blockquote{font-size:clamp(15px,1.38vw,24px)}
+.slide.tight .moment{margin-block:12px}
+.slide.tight #turns{margin-bottom:8px}
+.slide.compact-reading .art>svg{display:none}
+.slide.compact-reading .legend{margin:0}
+.slide.compact-reading #poster{width:min(25svh,50%);max-height:none}
+.slide.compact-reading .layout{align-content:center}
+.slide.compact-reading .sequence blockquote,.slide.compact-reading .letter blockquote{font-size:15px}
+.slide.compact-reading .title{font-size:clamp(21px,5vw,33px)}
+.slide.compact-reading .detail{font-size:13px;margin-top:6px}
+.slide.compact-reading .timeline{padding:5px 5% 12px}
+.slide.compact-reading .letter{padding:12px}
+.slide.compact-reading .letter blockquote{margin-top:3px}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .eyeline,.memory small,.sequence small{font-size:clamp(13px,3.7vw,18px)}
+ .memory{margin-top:2.5svh;padding-left:13px;border-left-width:3px}
+ .memory blockquote{font-size:clamp(17px,4.95vw,24px);margin-top:4px}
+ .sequence{gap:1.7svh}
+ .sequence>div{padding-left:18px}
+ .sequence>div:before{width:8px;height:8px}
+ .sequence blockquote{font-size:clamp(16px,4.7vw,23px);margin:2px 0 0}
+ #longHeadline{font-size:clamp(18px,5vw,25px)}
+ #turns{font-size:clamp(58px,19vw,105px);margin-bottom:2svh}
+ .art>svg{width:min(77%,31svh)}
+ #sun{width:min(69%,26svh)}
+ #typewriter{width:min(62%,21svh)}
+ #total{font-size:clamp(62px,min(22vw,10.8svh),145px)}
+ .moment{font-size:clamp(71px,min(26vw,13svh),160px)}
+ #question.long,#curious.long{font-size:clamp(25px,min(7.95vw,4.5svh),46px)}
+ #whyLine{font-size:clamp(16px,4.25vw,23px);margin:1.5svh 0}
+ .final .copy{text-align:left}.final .stamp{margin:0}
+ .final:not(.has-poster) .copy,.final:not(.has-poster) .actions{grid-column:1}
+ .final:not(.has-poster) #examples{grid-template-columns:1fr;gap:2svh;padding:12px 0 0}
+ .final:not(.has-poster) #examples>div{padding:14px 16px}
+ .final:not(.has-poster) #examples blockquote{font-size:clamp(17px,4.95vw,24px)}
+ .final:not(.has-poster) #reveal{margin-top:3svh}
+ .final.has-poster #caution{font-size:12px;max-width:none;margin-top:1.2svh}
+ .final.has-poster #examples blockquote{font-size:clamp(15px,4.05vw,21px);line-height:1.34}
+ .final.has-poster #examples{gap:1.2svh}
+ .final.has-poster #profileHint{display:inline;color:var(--ink);font-size:clamp(13px,3.8vw,18px);letter-spacing:0}
+ .slide.compact-reading .final:not(.has-poster) #examples{padding-top:2px;gap:9px}
+ .slide.compact-reading .final:not(.has-poster) #examples>div{padding:10px 14px}
+ #poster{width:min(71%,31svh,380px);max-height:none}
+ .slide.tight #poster{width:min(56%,28svh)}
+ .slide.tight #total{font-size:min(19vw,10svh)}
+ .slide.tight #sun{width:min(53%,19svh)}
+ .slide.tight #typewriter{width:min(43%,14svh)}
+ .slide.tight .final #whyLine{margin:5px 0}
+ .slide.tight .sequence small{font-size:12px}
+ .slide.tight .sequence blockquote{font-size:15px;line-height:1.36}
+ .slide.compact-reading #poster{width:min(43%,22svh)}
+ .slide.compact-reading .final.has-poster #caution{display:none}
+ .slide.compact-reading .final.has-poster .sequence{gap:5px}
+ .slide.compact-reading .final.has-poster .sequence>div{padding-left:12px}
+ .slide.compact-reading .final.has-poster .sequence small{display:inline;margin-right:5px}
+ .slide.compact-reading .final.has-poster .sequence blockquote{display:inline}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -258,7 +350,7 @@ body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2
     </div>
     <nav class="pager" aria-label="切换页面">
       <div class="chips"><button aria-label="数据总览"></button><button aria-label="聊得最多的问题"></button><button aria-label="最晚的聊天时间"></button><button aria-label="你说过最多的话"></button><button aria-label="聊得最久的那件事"></button><button aria-label="你的奇思妙想"></button><button aria-label="后来呢"></button><button aria-label="AI 眼里的你"></button></div>
-      <div id="page" role="status" aria-live="polite"><b id="pageNumber">1</b><span> / 8</span></div>
+      <div id="page" role="status" aria-live="polite"><b id="pageNumber">1</b><span id="pageTotal"> / 8</span></div>
     </nav>
   </header>
   <main id="deck" aria-label="我的 AI 对话回顾">
@@ -269,14 +361,14 @@ body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2
         <p class="summary" id="headline">你一共发出了</p>
         <p class="amount"><b id="total"></b><span class="unit" id="unit">条输入</span></p>
         <div class="metrics" id="metrics"><div class="metric"><b id="sessions"></b><span id="sessionUnit">段会话</span></div><i></i><div class="metric"><b id="days"></b><span>个活跃日</span></div></div>
-        <p class="detail" id="overviewNote"></p>
+        <div id="peakStory" class="memory"></div><p class="detail" id="overviewNote"></p>
       </div>
       <figure class="art" aria-label="各来源输入数"><svg aria-hidden="true" id="sun" viewBox="0 0 500 500"></svg><ul id="legend" class="legend"></ul></figure>
     </div></section>
     <section class="slide" aria-labelledby="s2" inert><div class="layout">
       <div class="copy">
-        <h2 class="stamp" id="s2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-6 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 10h.2m3.8 0h.2m3.8 0h.2"/></svg>聊得最多的问题</h2>
-        <p id="question" class="title"></p><p id="questionHits" class="blurb"></p><p id="questionDetail" class="detail"></p>
+        <h2 class="stamp" id="s2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-6 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 10h.2m3.8 0h.2m3.8 0h.2"/></svg><span id="askHeading">聊得最多的问题</span></h2>
+        <p id="askDate" class="eyeline"></p><p id="question" class="title"></p><p id="questionHits" class="blurb"></p><div id="askStory" class="memory"></div><p id="questionDetail" class="detail"></p>
       </div>
       <figure class="art" aria-hidden="true"><svg id="cloud" viewBox="0 0 500 460">
         <g stroke="#391a33" stroke-linejoin="round" stroke-width="4.5">
@@ -293,14 +385,14 @@ body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2
     <section class="slide" aria-labelledby="s3" inert><div class="layout">
       <div class="copy">
         <h2 class="stamp" id="s3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a8 8 0 1 0 10 11zM18 3v5m-2.5-2.5h5"/></svg>最晚的聊天时间</h2>
-        <p class="moment" id="moment"></p><p id="date" class="date"></p><p id="nightOwner"></p><p class="detail" id="nightDetail"></p>
+        <p class="moment" id="moment"></p><p id="date" class="date"></p><p id="nightOwner"></p><div id="nightStory" class="memory"></div><p class="detail" id="nightDetail"></p>
       </div>
       <figure class="art" aria-label="按小时分布，标记本期最晚的发言"><svg id="dial" viewBox="0 0 500 500" aria-hidden="true"></svg></figure>
     </div></section>
     <section class="slide" aria-labelledby="s4" inert><div class="layout">
       <div class="copy">
         <h2 class="stamp" id="s4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6H4v8h5.5V6C9.5 14 8 18 4 19M20 6h-6v8h6V6c0 8-2 12-6 13"/></svg>你说过最多的话</h2>
-        <blockquote id="phrase" class="title"></blockquote><p id="phraseHits" class="blurb"></p><p id="phraseDetail" class="detail"></p>
+        <p class="eyeline" id="phraseDate"></p><blockquote id="phrase" class="title"></blockquote><p id="phraseHits" class="blurb"></p><div id="phraseStory" class="memory"></div><p id="phraseDetail" class="detail"></p>
       </div>
       <figure class="art" aria-hidden="true"><svg id="echo" viewBox="0 0 500 450">
         <g id="waves"></g>
@@ -319,8 +411,8 @@ body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2
       <div class="copy">
         <h2 class="stamp" id="s5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h12M3 19h16"/></svg>聊得最久的那件事</h2>
         <p class="summary" id="longHeadline">同一场对话，你发了</p>
-        <div class="amount"><b id="turns"></b><span class="unit" id="turnUnit">次</span></div>
-        <p class="blurb" id="longTopic"></p><p class="detail" id="longDetail"></p>
+        <div class="amount"><b id="turns"></b><span class="unit" id="turnUnit">条</span></div>
+        <p class="blurb" id="longTopic"></p><div class="sequence" id="outline"></div><p class="detail" id="longDetail"></p>
       </div>
       <figure class="art" aria-hidden="true"><svg viewBox="0 0 500 490" id="typewriter">
         <ellipse cx="260" cy="429" rx="205" ry="20" fill="#321916" opacity=".12"/>
@@ -342,7 +434,7 @@ body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2
     <section class="slide" aria-labelledby="s6" inert><div class="layout">
       <div class="copy">
         <h2 class="stamp" id="s6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2q0 10 9 10-9 0-9 10 0-10-8-10 8 0 8-10m9-1v6m-3-3h6"/></svg>你的奇思妙想</h2>
-        <p class="title" id="curious"></p><p class="detail" id="curiousDetail"></p>
+        <p class="eyeline" id="wonderDate"></p><p class="title" id="curious"></p><p class="detail" id="curiousDetail"></p>
       </div>
       <figure class="art" aria-hidden="true"><svg viewBox="0 0 500 445" id="idea">
         <g transform="rotate(-21 250 220)" stroke="#0f3328" stroke-width="5" stroke-linecap="round">
@@ -372,7 +464,7 @@ body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2
     <section class="slide" aria-labelledby="s8" inert><div class="layout final">
       <div class="copy">
         <h2 class="stamp" id="s8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>AI 眼里的你</h2>
-        <p class="title" id="reveal"></p><p class="detail" id="caution"></p>
+        <p class="title" id="reveal"></p><p id="whyLine" class="blurb"></p><div id="examples" class="sequence"></div><p class="detail" id="caution"></p>
       </div>
       <figure id="posterBox"><canvas id="poster" width="1080" height="1440" role="img" aria-label="年度人格海报"></canvas></figure>
       <div class="actions">
@@ -416,12 +508,6 @@ const number = n => n.toLocaleString('en-US');
 const dateString = iso => {
   const [y,m,d]=iso.split('-'); return y+' 年 '+Number(m)+' 月 '+Number(d)+' 日';
 };
-const list = (id,parts) => {
-  for(const part of parts) {
-    if (typeof part==='number') node($(id),'strong',number(part));
-    else $(id).append(document.createTextNode(part));
-  }
-};
 const title=(id,text,empty=false)=>{
   put(id,text);
   if((id==='thread'||id==='question')&&!empty){
@@ -434,10 +520,82 @@ const title=(id,text,empty=false)=>{
   else if(text.length>=14) $(id).classList.add('medium');
 };
 const historic = v.inputs>0 && !data.live;
-const fallback = historic ? '本期只有月度汇总，无法还原单条发言。' :
-  !v.inputs ? '本期没有可统计的记录。' : '';
-const partial = v.inputs>data.live ? '仅使用仍可读取的记录。' : '';
 const exact = data.hours.reduce((s,n)=>s+n,0);
+const ev=data.evidence||{};
+const route=ev.route||slides.map((_,i)=>i);
+const condensed=route.length<slides.length;
+put('pageTotal',' / '+route.length);
+chips.forEach((button,i)=>button.hidden=!route.includes(i));
+if(route.length===1){
+  document.querySelector('.control').hidden=true;
+  document.querySelector('.chips').hidden=true;
+  document.querySelector('.hint').textContent='单页摘要';
+}
+const diag=data.diagnostic||{};
+const shortDate=s=>s?Number(s.slice(5,7))+' 月 '+Number(s.slice(-2))+' 日':'';
+const label=(item,extra='')=>[shortDate(item.date),extra,item.excerpt?'原文摘句':''].filter(Boolean).join(' · ');
+const quoted=t=>'“'+t+'”';
+const example=(id,item,line)=>{
+  const box=$(id);
+  if(!item)return;
+  node(box,'small',line);
+  node(box,'blockquote',quoted(item.text));
+};
+const sequence=(id,rows,labels)=>{
+  const el=$(id);
+  for(const [i,x] of rows.entries()){
+    const row=node(el,'div','');
+    node(row,'small',labels?labels[i]:label(x));
+    node(row,'blockquote',quoted(x.text));
+  }
+};
+const messages={
+  absent:['没有找到候选文件','检查已启用的来源，或导入带角色和时间的对话。'],
+  permission:['有来源无法读取','当前权限不足。可使用已经获准的本地导出。'],
+  session:['导出缺少会话号','请保留导出里的 session_id、角色、时间和正文。'],
+  undated:[diag.undated+' 条记录没有有效日期','在本机导出时保留原始发言时间。'],
+  partial_day:['今天的记录只有日期','当天结束后再生成，或补充含实际时分的导出。'],
+  period:['有日期的输入都在区间外','核对统计年份和时区，可指定其他年月重新生成。'],
+  role:['没有识别出本人发言','核对导出是否带有用户角色和消息正文。'],
+  io:['部分文件无法打开','用完整、可读的本地导出重新生成。'],
+  format:['部分记录没有通过校验','检查格式与文件完整性，可使用标准会话导出。'],
+  scope:['没有符合范围的记录','核对时间、已启用的来源和项目排除项。'],
+  history:['仅有月度汇总','如需查看原话，请补充获准的原始会话导出。'],
+  protected:['没有可安全展示的原句','过长、敏感或无法核对的文本不展示。']
+};
+const problem=messages[diag.code]||messages.scope;
+const absent=(i)=>{
+  if(historic)return [
+    '月度汇总包含 '+v.inputs+' 条输入，可读原话 0 条。',
+    '月度汇总保留了 '+v.sessions+' 段可识别会话，未保存每场提问的内容。',
+    '月度汇总没有单条时间。小时分布无法还原最晚的一分钟。',
+    '月度汇总不保存短句，也无法核对逐字出现的次数。',
+    '月度汇总可以核对 '+v.activeDays+' 个活跃日，无法回放同一场的原话。',
+    '月度汇总没有保存问题。需要带本人提问的原始导出。',
+    '月度汇总保留活跃日期，无法判断两天谈的是不是同一件事。',
+    '月度汇总无法验证跨场行为，补充原始对话后才能判断。'
+  ][i];
+  if(!v.inputs)return [
+    problem[1],'可比较的会话为 0 段。导出需保留会话号和本人提问。',
+    '没有本期带时分的发言。只写日期的记录也不能参与比较。',
+    '没有可核对的短句。只有本人消息才参与计数。',
+    '没有可回放的会话。导入时请保留每场独立的会话号。',
+    '这里会保留一条真实提问，当前没有可引用的内容。',
+    '需要带日期的本人发言，才能摆在一起回看。',
+    '可用行为样本为 0 条。'+problem[1]
+  ][i];
+  if(ev.available===0)return [
+    '可核对 '+data.live+' 条输入，没有适合引用的短句。'+problem[1],
+    '有 '+v.sessions+' 段会话，但无法安全核对具体问法。',
+    '可读的 '+data.live+' 条记录都只有日期，不能推算时分。',
+    '没有可逐字核对的安全短句，无法比较次数。',
+    '这批记录不适合摘录，无法重放同一场的发言。',
+    '暂时没有适合在本页引用的提问。无需提供私密原文。',
+    '已知日期无法代替同一件事的两句原话。',
+    '没有符合要求的行为样本，无法核对跨场习惯。'
+  ][i];
+  return '';
+};
 put('edition',meta.periodKey);
 node($('edition'),'span',' · '+(data.kind==='year'?'这一年':'这个月')+'，AI 眼里的你').className='subtitle';
 $('sample').hidden=data.source!=='sample';
@@ -448,19 +606,42 @@ if(v.inputs){
   put('total',number(v.inputs)); $('total').classList.toggle('compact',v.inputs>=10000);
   put('sessions',number(v.sessions)); put('days',number(v.activeDays));
   if(v.unknownSession) put('sessionUnit','段可识别会话');
-  put('overviewNote',historic ? '仅有月度汇总，可核对总量。' : meta.state==='partial' ? '各来源覆盖范围见统计说明。' : '');
+  if(ev.peak){
+    const hit=ev.busy[0];
+    const caption=shortDate(ev.peak)+' 最忙，发了 '+number(ev.peakCount)+' 条';
+    if(condensed&&ev.available){
+      node($('peakStory'),'small',caption);
+      const timing=night?'最晚在 '+shortDate(night.date)+' '+night.time.slice(0,5)+(Number(night.time.slice(0,2))<6?'（前一晚）':''):'没有可比较的时分';
+      node($('peakStory'),'p',timing+'。');
+    }else if(hit)example('peakStory',hit,caption+(hit.excerpt?' · 摘句':''));
+    else node($('peakStory'),'small',caption+(historic?'':' · 没有可核实的当日短句'));
+  }
+  const gap=diag.undated?('另有 '+diag.undated+' 条缺少有效日期，未计入。'):
+    meta.state==='partial'?'来源覆盖范围见统计说明。':'';
+  put('overviewNote',historic?absent(0)+messages.history[1]:!ev.available&&data.evidence?absent(0):
+    (condensed?'精简回顾 · 有 '+ev.available+' 条可安全短引，合并重复片段。'+
+      (q&&!route.includes(1)?'相近提问见于 '+q.sessions+' 段会话。':''):'')+
+    (v.inputs>data.live?'含 '+(v.inputs-data.live)+' 条月度汇总，原话仅来自其余记录。':gap));
 }else{
-  put('headline','本期没有可统计的输入'); put('unit',''); $('metrics').hidden=true;
-  put('overviewNote','检查已有权限和统计日期，或导入带角色和时间的会话后再生成。');
+  put('headline',problem[0]);put('total','0');put('unit','条本期输入');$('metrics').hidden=true;
+  put('overviewNote',('files' in diag?'找到 '+diag.files+' 个候选文件，读完 '+diag.read+' 个。':'')+problem[1]);
 }
+const ask=ev.ask?.[0];
 if(q){
-  title('question',q.text);
-  list('questionHits',['在 ',q.sessions,' 段会话里，你提了 ',q.mentions,' 次。']);
-  put('questionDetail','按不同会话数排名，合并相近问法后归纳。'+(q.tied>1?'有 '+q.tied+' 个问题的会话数并列。':'')+partial);
-  put('chatUnit','段会话'); $('chatNum').setAttribute('font-size',q.sessions>999?82:q.sessions>99?113:142);
+  const literal=ask?.text===q.text;
+  title('question',literal?quoted(q.text):q.text);
+  put('askDate',literal?label(ask,'其中一次的原话'):'按问法归纳');
+  put('questionHits',number(q.sessions)+' 段会话，'+number(q.mentions)+' 次相近提问。');
+  if(ask&&!literal)example('askStory',ask,label(ask,'你这样说'));
+  put('questionDetail',(literal?'按相近问法合计。':'')+(q.tied>1?q.tied+' 个问题的会话数并列。':''));
+  put('chatUnit','段会话');$('chatNum').setAttribute('font-size',Math.min(142,325/number(q.sessions).length));
 }else{
-  title('question','还没有反复聊到的问题',true);
-  put('questionDetail',fallback || '没有找到能在至少两段会话中核实的同类提问或请求。');
+  const heading=ask?'一次提问或请求':'提问记录';
+  put('askHeading',heading);
+  chips[1].setAttribute('aria-label',heading);
+  title('question',ask?quoted(ask.text):'没有可核对的提问',!ask);
+  if(ask)put('askDate',label(ask,'当时的原话'));
+  put('questionDetail',ask?'先记下这一次，不作跨会话排名。':absent(1)||'没有识别到足够明确的问题或请求。');
 }
 if(night){
   const parts=night.time.split(':');
@@ -470,42 +651,96 @@ if(night){
     const before=new Date(night.date+'T00:00:00Z');before.setUTCDate(before.getUTCDate()-1);
     put('nightOwner','凌晨，算在 '+dateString(before.toISOString().slice(0,10))+' 的夜里。');
   }
-  put('nightDetail','以早上 6 点为界，比较 '+number(exact)+' 条有时分的输入。'+(night.tied>1?'有 '+night.tied+' 条并列，展示最近一次。':'')+partial);
+  const line=ev.night?.[0];
+  example('nightStory',line,line?.excerpt?'那一刻的摘句':'那一刻，你写下');
+  put('nightDetail',(!line?'这条发言的原文无法安全展示。':'')+(night.tied>1?'有 '+night.tied+' 条并列，展示较近的一次。':''));
 }else{
-  $('moment').classList.add('empty');put('moment','没有可比较的时刻');
-  put('nightDetail',fallback || '记录只有日期，无法判断最晚聊到几点。');
+  $('moment').classList.add('empty');put('moment',data.live?'只记下了日期':'没有可比较的时刻');
+  const sameDay=ev.busy?.[0];
+  if(data.live && sameDay)example('nightStory',sameDay,label(sameDay,'当天的一句'));
+  put('nightDetail',absent(2)||data.live+' 条记录只有日期，不能判断几点聊得最晚。');
 }
+const speech=ev.speech?.[0], near=ev.adjacent?.[0];
 if(quote){
   title('phrase',quote.text);
-  list('phraseHits',['你说了 ',quote.count,' 次。']);
-  put('phraseDetail',(quote.exact===quote.count?'同一句完整短消息。':'合并空白与句末标点差异，其中 '+quote.exact+' 次与展示文字完全相同。')+
-    (quote.tied>1?'有 '+quote.tied+' 句并列，展示先出现的一句。':'')+partial);
+  put('phraseHits','你说了 '+number(quote.count)+' 次。');
+  put('phraseDate',quote.text.length<=6?'独立短语 · 完整输入':'完整输入');
+  if(near){
+    const direction=ev.relation==='after'?'接着你说':ev.relation==='before'?'在这之前，你说':'同一场里，你还说';
+    example('phraseStory',near,label(near,direction));
+  }else if(speech)put('phraseDate',label(speech,'完整输入'));
+  put('phraseDetail',(quote.exact!==quote.count?'含空格和标点差异，逐字相同 '+quote.exact+' 次。':'')+
+    (quote.tied>1?'有 '+quote.tied+' 句并列。':''));
 }else{
-  title('phrase','没有合适的重复原话',true);
-  put('phraseDetail',fallback || '只展示出现至少两次的完整短句。已排除代码、粘贴片段和可能涉及隐私的文本。');
+  title('phrase',speech?speech.text:'没有可展示的短句',!speech);
+  if(speech)put('phraseDate',label(speech,'一句原话'));
+  put('phraseDetail',speech?'没有找到重复的完整短句，留下这一句。':absent(3)||'没有可核实的完整短句。');
 }
+const turns=ev.turns||[];
 if(longest){
   put('turns',number(longest.count));$('turns').classList.toggle('compact',longest.count>=10000);
-  put('longTopic',longest.topic||'这场对话的主题无法可靠归纳。');
-  put('longDetail',(longest.topic?'其中 '+longest.mentions+' 条涉及上述问题，主题为归纳。':'')+
-    '按单场发言数比较，不代表实际用时。'+(longest.tied>1?longest.tied+' 场并列。':'')+partial);
+  if(longest.topic&&!turns.length)put('longTopic',longest.topic);
+  put('longDetail',(!turns.length?'这场的原文不适合展示。':!ev.ordered?'同场摘录，无法核实先后。':'')+
+    (longest.tied>1?longest.tied+' 场发言数并列。':''));
 }else{
-  put('longHeadline','还没找到持续多轮的会话');put('turnUnit','');
-  put('longDetail',fallback || '至少需要同一段会话里的两次本人发言。');
+  put('longHeadline',turns.length?'一场对话，一条发言':'没有可回放的多轮会话');put('turnUnit','');
+  put('longDetail',absent(4)||(!turns.length?'未找到能归到同一会话的多条发言。':''));
 }
-const odd=data.curiosities[0];
-title('curious',odd?'“'+odd+'”':'这次先不挑了',!odd);
-put('curiousDetail',odd?'你的原话。和反复出现的话题相比，在适合展示的短句里，这个方向只出现了一次。':fallback || '还没有找到既偏离日常、又适合原样展示的问题。');
-title('thread',timeline?timeline.topic:'还没有跨日的对照',!timeline);
-put('threadNote',timeline?'同一问题下，两个不同日期的原话。变化留给你自己看。':fallback || '缺少同一问题下、不同日期的两条安全原话。');
-for(const [id,event,label] of [['early',timeline?.first,'最初'],['late',timeline?.last,'后来']]){
-  $(id).querySelector('span').textContent=label+(event?'  /  '+event.date.replaceAll('-','.'):'');
-  $(id).querySelector('blockquote').textContent=event?'“'+event.text+'”':'—';
+if(turns.length){
+  const same=ev.oneDay&&turns.every(t=>t.date===turns[0].date);
+  if(longest)put('longHeadline',(same?shortDate(turns[0].date)+' · ':'')+'一场对话里，你发了');
+  sequence('outline',turns,turns.map((x,i)=>(same?'':shortDate(x.date)+' · ')+(ev.ordered&&turns.length>1?
+    (i===0?'选段一':i===1?'选段二':'选段三'):'同场')+(x.excerpt?' · 摘句':'')));
+}
+const detail=ev.wonder?.[0], odd=detail?.text||data.curiosities[0];
+if(detail)put('wonderDate',label(detail,ev.request?'回看一次请求':data.curiosities.length?'换个角度想一想':'一次真实提问'));
+title('curious',odd?quoted(odd):'这页等一个问题',!odd);
+put('curiousDetail',odd?'':absent(5)||'没有找到适合原样展示的提问。');
+const pair=timeline?[timeline.first,timeline.last]:ev.other||[];
+const related=timeline || ev.mode==='ordered';
+const caption=timeline?(timeline.topic||'把两次问法放在一起'):
+  ({ordered:'同一场里的前后两句',same:'同一场里的两句',separate:'两则独立片段',single:'留下这一句'})[ev.mode];
+title('thread',caption||'没有可对照的片段',!pair.length);
+put('threadNote',timeline?(timeline.topic?'主题为归纳，下方是两次原话。':'按对象和诉求近似对照，下面是两次原话。'):
+  ({ordered:'没有可靠的跨日匹配，回到这一场。',same:'先后无法核实，并列回看。',separate:'未确认同一话题，分别回看。',single:'仅有一个可引用的片段。'})[ev.mode]||
+  absent(6)||'没有找到两条不同的安全原话。');
+document.querySelector('.timeline').hidden=!pair.length;
+document.querySelector('.curl').hidden=!related;
+for(const [i,id] of ['early','late'].entries()){
+  const x=pair[i];
+  $(id).hidden=!x;
+  if(!x)continue;
+  $(id).querySelector('span').textContent=(related?(i?'后来  /  ':'先前  /  '):'')+x.date.replaceAll('-','.')+(x.excerpt?' · 摘句':'');
+  $(id).querySelector('blockquote').textContent=quoted(x.text);
 }
 const periodWord=data.kind==='year'?'年度':'本期';
-title('reveal',p?p.title:'暂不判定',!p);
-put('caution',p?'趣味联想，可查看依据。海报不含你的原话和记录。':
-  fallback || '还需要跨会话、跨日期的多次行为证据。一次提问或一次熬夜无法决定人格。');
+const observation=ev.observation||{};
+if(p){
+  title('reveal',p.title);
+  node($('s8'),'span',p.title+'  /  彩蛋 '+p.celebrity).id='profileHint';
+  put('whyLine',p.signal+' · '+p.sessions+' 段会话，'+p.count+' 次');
+  put('caution','趣味联想。保存的海报不含这些原话。');
+}else if(observation.kind==='habit'){
+  const same=quote&&observation.body===quote.text;
+  title('reveal',same?'留意你在这几场里的说法':quoted(observation.body));
+  put('whyLine',(same&&route.includes(3)?'第 '+(route.indexOf(3)+1)+' 页那句口头禅，':'')+observation.days+' 天，'+observation.sessions+' 段会话里，你说了 '+observation.count+' 次。'+
+    (observation.lines.length?'那几场里你还说过这些话。':''));
+  put('caution','记下这个习惯，'+periodWord+'人格暂不判定。');
+}else if(observation.kind==='scene'){
+  title('reveal',quoted(observation.lines[0].text));
+  put('whyLine',shortDate(observation.lines[0].date)+' · 同一场里的两句原话');
+  put('caution','这一场值得留存，跨场证据还不足以判断'+periodWord+'人格。');
+}else{
+  const line=observation.lines?.[0];
+  title('reveal',line?quoted(line.text):'暂不判定',!line);
+  if(line)put('whyLine',label(line,'这一次，你这样说'));
+  put('caution',absent(7)||'跨会话的证据还不够，'+periodWord+'人格暂不判定。');
+}
+if(observation.kind==='scene')sequence('examples',observation.lines.slice(1),['紧接着，你又说']);
+else if(observation.kind!=='single'){
+  const distinct=(observation.lines||[]).filter(x=>!(condensed&&quote&&x.text===quote.text));
+  sequence('examples',distinct);
+}
 $('posterBox').hidden=$('save').hidden=!p;
 document.querySelector('.final').classList.toggle('has-poster',!!p);
 
@@ -713,15 +948,21 @@ if(p)paintPoster(p);
 
 const methods=[
   '只数本人输入，按来源去重。环形图按来源比例取整，精确次数列在下方。会话需要可核对的标识，活跃日按日历统计。',
-  '只归纳同时含具体对象与请求动作、可归入同一规则的发言。至少两段会话后才展示。依次比较不同会话数、提及次数、固定文字顺序。规则可能遗漏或误分近义句。',
+  '按本人的提问和请求归组。已知问法按对象与动作匹配，其他问法比较完整原句，或同时核对对象和动作、障碍或期望结果。共用名称不能单独计票。至少两场才排名，先比会话数，再比发言数。近似归组可能误分或遗漏。',
   '时间先按真实日期筛选。把早上 06:00 到次日 05:59:59 视作一天的作息，按时分秒及小数比较，相同则取较近一次。表盘从午夜顺时针走一圈，长条表示每小时发言量。'+(night?'所选时刻为 '+night.time+'。':''),
   '只比较不超过 40 个字符的安全完整短消息，统一空白和句末标点。至少出现两次，频次相同取先出现的一组。展示实际出现最多的原文版本，未将同义句当作原话。',
-  '按可识别会话中的本人发言数排序，至少两条，数量相同取先出现的一场。主题仅在同一个问题至少两次且独占首位时展示。没有按用时或争论程度排名。',
-  '只从明确的安全提问中挑选。先确认日常有反复出现的问题或领域，再保留相关领域只出现一次、适合引用的原话。词表仅作近似判断。',
-  '把同一问题规则下、不同日期的两条不同原话按时间排列。优先选跨会话最多的主题。不能由此推定结果。',
+  '按每场本人的发言条数排序，并列时优先有更多未展示具体片段的一场，再取先出现的一场。选段均来自该场，可能省略中间内容。条数不代表用时或争论程度。',
+  '优先选带假想的安全原问，找不到时回看一次提问或请求。无法据此判断稀有度。',
+  '优先找相近问法在不同日期的两句原话。无法确认时展示同场或彼此独立的片段，不据此推测经过或结果。',
   '依据可见记录做的趣味归纳。每种行为至少需要三次发言，横跨两段会话、两个日期。按会话数、日期数、发言数排序，完全并列时按固定顺序选取。名人仅为联想，旁白由 AI 创作。'
 ];
 const notes=$('notes');
+if(!route.includes(7)){
+  // Keep the same invitation available via the notes even on a one-sheet report.
+  const actions=node(notes,'div','');
+  actions.className='actions';
+  actions.append($('copyPrompt'),$('feedback'));
+}
 let current=0, raf=0;
 function explain(mode='stats'){
   $('instruction').hidden=mode!=='copy';
@@ -739,12 +980,26 @@ function explain(mode='stats'){
         (p.domains?'涉及 '+p.domains+' 个领域。':'')+(p.secondary?'副人格为「'+p.secondary+'」。':'')+(p.tied>1?p.tied+' 种行为证据并列。':'')+reason;
       for(const tag of [p.signal,p.repeated?'有 '+p.repeated+' 场反复提及':'每场提及一次',p.brief*2>=p.count?p.brief+' 条在 20 字内':(p.count-p.brief)+' 条超过 20 字'])node($('tags'),'span',tag);
     }
+    if(current===1&&ev.members?.length){
+      reason+=' 下列编号按本期可核对的本人输入和会话首次出现顺序排列，均从 1 起算。';
+      let start=0;
+      const showMembers=()=>{
+        $('sourceList').replaceChildren();
+        for(const m of ev.members.slice(start,start+20))
+          node($('sourceList'),'li',m.date+' · 会话 '+m.scene+' · 第 '+m.entry+' 条');
+        if(ev.members.length>20){
+          const more=node($('sourceList'),'button',start+20<ev.members.length?'下一组编号':'回到第一组');
+          more.onclick=()=>{start=(start+20<ev.members.length?start+20:0);showMembers();notes.scrollTop=0;};
+        }
+      };
+      showMembers();
+    }
     put('method',reason);
     put('scope',range+' · '+meta.timezone);
-    put('coverage',meta.coverageText+(v.unknownSession?'有 '+v.unknownSession+' 条输入无法归属到具体会话。':''));
+    put('coverage',(ev.available!==undefined?'本期 '+v.inputs+' 条，能核对原记录 '+data.live+' 条，适合短引的 '+ev.available+' 条，有时分的 '+exact+' 条。':'')+meta.coverageText+(v.unknownSession?'有 '+v.unknownSession+' 条输入无法归属到具体会话。':''));
     if(!current) for(const s of sources)node($('sourceList'),'li',s.name+' · '+number(s.count)+' 条');
   }
-  if(typeof notes.showModal==='function')notes.showModal();else notes.setAttribute('open','');
+  if(!notes.open){if(typeof notes.showModal==='function')notes.showModal();else notes.setAttribute('open','');}
   if(mode==='copy') $('instruction').select();
 }
 function closeNotes(){ if(typeof notes.close==='function')notes.close();else notes.removeAttribute('open'); }
@@ -783,8 +1038,17 @@ function countUp(el,n){
   };
   step(start);
 }
+function fit(){
+  const page=slides[current];
+  page.classList.remove('tight','compact-reading');
+  for(const level of ['tight','compact-reading']){
+    if(page.scrollHeight>page.clientHeight+1) page.classList.add(level);
+  }
+}
+addEventListener('resize',fit);
 function go(index){
-  if(index<0||index>=slides.length||notes.open)return;
+  const pos=route.indexOf(index);
+  if(pos<0||notes.open)return;
   cancelAnimationFrame(raf);
   current=index;
   document.body.dataset.slide=index;
@@ -795,25 +1059,27 @@ function go(index){
     chips[i].setAttribute('aria-current',i===index?'page':'false');
   });
   slides[index].scrollTop=0;
-  const last=index===slides.length-1;
-  put('pageNumber',String(index+1));put('nextText',last?'从头看':'下一页');
+  const last=pos===route.length-1;
+  put('pageNumber',String(pos+1));put('nextText',last?'从头看':'下一页');
   $('arrow').setAttribute('d',last?'M3 10A9 9 0 1 1 5 18M3 3v7h7':'M3 12h18m-8-8 8 8-8 8');
   $('previous').disabled=index===0;
   put('whyLabel',last && p?'为什么这么说':'统计说明');put('feedback','');
+  fit();
   if(!index && v.inputs)countUp('total',v.inputs);
   if(index===1 && q)countUp('chatNum',q.sessions);
   if(index===4 && longest)countUp('turns',longest.count);
 }
-$('next').onclick=()=>go((current+1)%slides.length);
-$('previous').onclick=()=>go(current-1);
+const turn=delta=>go(route[route.indexOf(current)+delta]);
+$('next').onclick=()=>go(route[(route.indexOf(current)+1)%route.length]);
+$('previous').onclick=()=>turn(-1);
 chips.forEach((button,i)=>button.onclick=()=>go(i));
 document.addEventListener('keydown',e=>{
   if(notes.open||e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,textarea'))return;
   if(['ArrowRight','PageDown','ArrowLeft','PageUp','Home','End'].includes(e.key)){
     e.preventDefault();
     if(e.key==='Home')go(0);
-    else if(e.key==='End')go(slides.length-1);
-    else go(current+(['ArrowRight','PageDown'].includes(e.key)?1:-1));
+    else if(e.key==='End')go(route[route.length-1]);
+    else turn(['ArrowRight','PageDown'].includes(e.key)?1:-1);
   }
 });
 let down=null;
@@ -826,7 +1092,7 @@ addEventListener('pointercancel',()=>{down=null});
 addEventListener('pointerup',e=>{
   if(!down || e.pointerId!==down.id)return;
   const dx=e.clientX-down.x,dy=e.clientY-down.y;down=null;
-  if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.4)go(current+(dx<0?1:-1));
+  if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.4)turn(dx<0?1:-1);
 });
 let wheelTime=-Infinity;
 deck.addEventListener('wheel',e=>{
@@ -835,7 +1101,7 @@ deck.addEventListener('wheel',e=>{
   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
   if(slide.scrollHeight>slide.clientHeight+2 && Math.abs(e.deltaY)>Math.abs(e.deltaX))return;
   if(Math.abs(delta)*(e.deltaMode?30:1)<25 || performance.now()-wheelTime<660)return;
-  wheelTime=performance.now();go(current+Math.sign(delta));
+  wheelTime=performance.now();turn(Math.sign(delta));
 },{passive:true});
 go(0);
 </script>

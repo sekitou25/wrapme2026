@@ -23,6 +23,8 @@ def compose(ctx, c, history, stats):
     status = 'partial' if incomplete else 'empty' if empty else 'ok'
     label = str(p.first.year)+'年' if p.yearly else '%d年%d月' % (p.first.year,p.first.month)
     notes = []
+    if reasons['permission_denied']:
+        notes.append('当前权限无法读取部分来源，可改用已获准的本地导出')
     if reasons['undated']:
         notes.append('%d 条记录缺少有效时间，未归期' % reasons['undated'])
     if reasons['redacted']:
@@ -31,7 +33,7 @@ def compose(ctx, c, history, stats):
         notes.append('无法核对的镜像或旧归属已排除')
     if any(k.startswith(('sqlite','unsupported')) for k in reasons):
         notes.append('未确认的数据库或格式已跳过')
-    if set(reasons)-{'duplicate_file','undated','redacted','ambiguous_mirror'}:
+    if set(reasons)-{'duplicate_file','undated','redacted','ambiguous_mirror','permission_denied'}:
         notes.append('部分来源或记录无法核实')
     for n in sorted(ctx.notes):
         if n.startswith('partial_snapshot_as_of_'):
@@ -59,11 +61,31 @@ def compose(ctx, c, history, stats):
     if not count:
         notes.append('可检查本期的来源权限、时间范围，或使用带角色和日期的导出')
     coverage = '。'.join(notes)+'。' if notes else ''
-    meta = dict(version=2, periodKey=p.key, state=status, coverageText=coverage,
+    valid = sum(v['valid'] for k,v in c.cov.items() if k!='imports')
+    read = sum(v['read'] for k,v in c.cov.items() if k!='imports')
+    missing = next((code for yes,code in (
+        (reasons['permission_denied'],'permission'),
+        (reasons['missing_session'],'session'),
+        (reasons['undated'],'undated'),
+        (reasons['partial_day_unknown'],'partial_day'),
+        (valid and not sum(v['in_period'] for v in c.cov.values()),'period'),
+        (reasons['io_error'],'io'),
+        (any(k.startswith(('malformed','invalid','unsupported','unknown_','sqlite_')) for k in reasons),'format'),
+        (reasons['no_recognized_input'],'role'),
+        (reasons,'format'),(c.index,'scope')) if yes),'absent')
+    if count:
+        missing = ('history' if not stats['highlights']['live'] else
+                   'protected' if not stats['highlights']['evidence']['available'] else 'visible')
+    diagnostic = dict(code=missing,files=c.index,read=read,valid=valid,undated=reasons['undated'])
+    if stats['highlights']['evidence']['limited']:
+        notes.append('开放问题候选达到上限，仅比较前一部分')
+        status = 'partial'
+        coverage = '。'.join(notes)+'。'
+    meta = dict(version=3, periodKey=p.key, state=status, coverageText=coverage,
                 start=p.first.isoformat(), end=p.last.isoformat() if p.last else '',
                 cutoff=p.end.astimezone(p.tz).isoformat(timespec='seconds'), timezone=p.zone)
     return dict(source='personal', kind=stats['period']['kind'], label=label, year=p.first.year,
-                toDate=p.end<p.stop, sources=sources, reportMeta=meta,
+                toDate=p.end<p.stop, sources=sources, reportMeta=meta, diagnostic=diagnostic,
                 overview=dict(inputs=count, sessions=t['sessions'], activeDays=t['active_days'],
                               unknownSession=stats['unknown_session_prompts']),
                 **stats['highlights'])
@@ -100,10 +122,12 @@ def execute(args, clock=None):
         history.commit()
     except BAD:
         info['warnings'].append('snapshot_write_failed')
+    info.update(history_saved=bool(history.written),snapshots_written=history.written)
     info['warnings'].extend(sorted(ctx.notes))
     return dict(**info, status='partial' if info['warnings'] else data['reportMeta']['state'],
                 period_key=ctx.period.key, totals=stats['totals'], peak_hour=stats['peak_hour'],
-                pages=8, coverage=data['reportMeta']['coverageText'])
+                pages=8, visible_pages=len(data['evidence']['route']), coverage=data['reportMeta']['coverageText'],
+                diagnostic=data['diagnostic'], live=data['live'], quotable=data['evidence']['available'])
 
 
 if __name__ == '__main__':

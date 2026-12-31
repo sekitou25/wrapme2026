@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from helpers import Case, NOW, ROOT, cc, build, run, sessions
-from make_example import yearly_sample
+from load_sample import yearly_sample
 from insights import quote_key, question_for, curiosity
 from personality import PROFILES
 from support import Invalid
@@ -201,8 +201,7 @@ class Story(Case):
             self.assertEqual(d['quote'],dict(text='再给我一版。',count=41,exact=41,tied=1))
             self.assertEqual(d['conversation']['count'],32)
             self.assertEqual(d['portrait']['title'],'完美主义者')
-            self.assertEqual(dict(d,source='sample'),build.template_data())
-            self.assertEqual(build.render(dict(d,source='sample')),(ROOT/'examples/wrapped-demo.html').read_text())
+            self.assertEqual(json.loads(build.BLOCK.search(build.render(d))[2]),d)
             self.assertFalse((self.state/'history').exists())
         off = run.execute(run.cli().parse_args(['--skip-tools','Orca','--no-save']),NOW)
         self.assertEqual(off['totals']['by_agent']['Antigravity'],260)

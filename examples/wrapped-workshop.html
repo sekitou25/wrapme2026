@@ -1,0 +1,1349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; frame-src 'none'; img-src data:; script-src 'sha256-0cJD/obLJc6ZVJjWRAhCAWdz/PF+vBRurWGwYrLnOWM='; style-src 'sha256-RTSJh2zfXnqoiSQ7Lt/oOiK3G0IqCiM/FV1J0XPjmO8='; style-src-attr 'none'; font-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>合成示例 · WrapMe 2026 · 这一年，AI 眼里的你</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#191919;--paper:#f9f6ec;--accent:#264bfa;--hot:#ff784a;--soft:#18181816;
+  --rule:color-mix(in srgb,var(--ink) 23%,transparent);
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --edge:clamp(22px,5vw,102px);--timer:560ms;--ease:cubic-bezier(.22,.72,.17,1);
+  font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:#f9f6ec;-webkit-font-smoothing:antialiased
+}
+body{--rule:color-mix(in srgb,var(--ink) 23%,transparent);margin:0;overflow:hidden;color:var(--ink);background:var(--paper);transition:background-color .46s,color .38s}
+body[data-slide="1"]{--paper:#ffc9d4;--ink:#391a33;--accent:#a12450;--hot:#ed684b;--soft:#49123712}
+body[data-slide="2"]{--paper:#17163c;--ink:#f4f0fc;--accent:#dfd1ff;--hot:#fff082;--soft:#b7a7ff25}
+body[data-slide="3"]{--paper:#2e44dc;--ink:#fffdf1;--accent:#ffef78;--hot:#fff185;--soft:#ffffff20}
+button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default;opacity:.3}
+button:focus-visible,summary:focus-visible{outline:3px dashed currentColor;outline-offset:4px}
+button:not(:disabled):active{transform:scale(.96)}
+button,summary{transition:transform .2s,background-color .2s}
+svg{vertical-align:middle;overflow:visible}
+[hidden]{display:none!important}
+.frame{height:100vh;height:100dvh;max-width:1900px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) var(--edge) env(safe-area-inset-bottom);isolation:isolate}
+header,footer,.brand,.meta,.brand-name,.control,.stamp,.chips,.pager,.metric,.blurb,.legend li{display:flex;align-items:center}
+header,footer{justify-content:space-between;z-index:5}
+header{height:clamp(72px,12vh,122px);border-bottom:1px solid var(--rule)}
+.brand{gap:clamp(12px,1.6vw,28px)}
+.brand-name{gap:10px;font-size:clamp(23px,2.3vw,38px);font-weight:800;letter-spacing:-.075em;line-height:1}
+.brand-name svg{width:1.07em;height:1.07em;color:var(--accent)}
+.edition{font-size:clamp(13px,1.15vw,18px);font-weight:600;letter-spacing:.03em}
+.badge{font-size:11px;padding:4px 9px;border-radius:5px;background:var(--soft);font-weight:600;white-space:nowrap}
+.pager{gap:20px}
+#page{font:700 16px var(--mono);white-space:nowrap;letter-spacing:-.03em}
+#page span{opacity:.52;font-weight:400}
+.chips{gap:6px}
+.chips button{width:34px;height:42px;display:grid;align-items:center}
+.chips button:before{content:"";display:block;background:currentColor;opacity:.18;border-radius:30px;height:5px;transition:opacity .38s}
+.chips button[aria-current="page"]:before{background:var(--accent);opacity:1}
+#deck{position:relative;min-height:0;margin:0 calc(-1 * var(--edge));overflow:hidden}
+.slide{
+  position:absolute;inset:0;overflow:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;
+  scrollbar-width:thin;visibility:hidden;opacity:0;transform:translate3d(14%,0,0) scale(.98);
+  transition:transform var(--timer) var(--ease),opacity .35s,visibility 0s var(--timer);
+  padding:0 var(--edge);pointer-events:none
+}
+.slide.before{transform:translate3d(-14%,0,0) scale(.98)}
+.slide.current{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition-delay:0s;z-index:1}
+.layout{
+  display:grid;grid-template-columns:52% 48%;align-items:center;min-height:100%;
+  padding:clamp(20px,4vh,68px) clamp(5px,2.15vw,44px);gap:0
+}
+.copy{min-width:0;max-width:100%;z-index:1;overflow-wrap:anywhere}
+h1,h2,p,ul,figure,blockquote{margin:0}
+.stamp{gap:.53em;letter-spacing:.04em;font-size:clamp(15px,1.4vw,24px);font-weight:700;color:var(--accent);width:fit-content}
+.stamp svg{width:1.18em;height:1.18em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.range,.detail{color:inherit;opacity:.78;font-size:clamp(13px,1.06vw,18px);line-height:1.65;text-wrap:pretty}
+.range{margin:12px 0 0;font-variant-numeric:tabular-nums;letter-spacing:.012em}
+.summary{font-size:clamp(25px,2.7vw,48px);line-height:1.4;letter-spacing:-.055em;font-weight:700;margin:clamp(22px,4.2vh,56px) 0 2px}
+#total,.moment,#frequency,.metric b{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700;font-variant-numeric:lining-nums}
+.amount{display:flex;gap:clamp(8px,1.6vw,30px);align-items:baseline;flex-wrap:wrap}
+#total{font-size:clamp(80px,min(13.4vw,21.5vh),238px);line-height:1.02;letter-spacing:-.023em;margin-left:-.045em;white-space:nowrap}
+#total.compact{font-size:clamp(52px,8.8vw,135px)}
+.amount .unit{font-weight:700;font-size:clamp(19px,2.1vw,40px);letter-spacing:-.04em}
+.metrics{display:flex;align-items:center;gap:clamp(16px,2.6vw,48px);margin:clamp(20px,4.3vh,54px) 0 0}
+.metric{gap:.65em;align-items:baseline}
+.metric b{font-size:clamp(30px,3.3vw,61px);line-height:1;letter-spacing:-.014em}
+.metric span{font-size:clamp(14px,1.22vw,22px);font-weight:500}
+.metrics i{height:32px;width:1px;background:var(--rule)}
+#overviewNote{max-width:38em;margin-top:18px}
+#overviewNote:empty{display:none}
+.art{display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;position:relative}
+.art>svg{width:min(100%,59vh,655px);height:auto;max-width:100%}
+#sun{width:min(98%,52vh,610px)}
+.legend{list-style:none;display:flex;align-items:center;justify-content:center;gap:10px 20px;flex-wrap:wrap;padding:0;margin-top:1.6vh;max-width:min(100%,650px)}
+.legend li{gap:6px;font-size:clamp(12px,1vw,16px);font-weight:500}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.legend b{font-size:1.01em;font-weight:700}
+.title{max-width:12em;font-size:clamp(38px,min(5.3vw,9.7vh),99px);letter-spacing:-.05em;font-weight:800;line-height:1.26;
+  text-wrap:balance;line-break:strict;word-break:normal;overflow-wrap:anywhere;margin:clamp(18px,4.1vh,58px) 0}
+.title .keep{white-space:nowrap}
+.title.medium{font-size:clamp(32px,min(4.35vw,7.8vh),78px)}
+.title.long{font-size:clamp(25px,min(3.5vw,6.4vh),68px)}
+.blurb{font-size:clamp(18px,1.72vw,32px);line-height:1.48;display:block;font-weight:600;letter-spacing:-.03em}
+.blurb strong{color:var(--accent);font-size:1.42em;letter-spacing:-.03em;font-weight:700}
+.detail{margin-top:12px;max-width:32em}
+#cloud text,#dial text,#echo text{font-family:inherit}
+#cloud .num{font-weight:800;letter-spacing:-.028em}
+.moment{font-size:clamp(61px,min(13.1vw,21vh),228px);line-height:1.05;letter-spacing:-.027em;margin:clamp(25px,6vh,82px) 0 clamp(18px,4vh,54px) -.05em;white-space:nowrap;color:#fff293}
+.sep{display:inline-block;transform:translateY(-.075em);font-weight:500;margin:0 .055em}
+.moment.empty{font-size:clamp(38px,5vw,91px);letter-spacing:-.04em;white-space:normal}
+.date{font-size:clamp(21px,2.05vw,39px);font-weight:600;line-height:1.35}
+#nightOwner{color:#d4c9ff;margin-top:9px;font-size:clamp(15px,1.35vw,24px)}
+#phrase{text-wrap:balance;line-break:strict}
+#phrase:not(.empty):before,#phrase:not(.empty):after{color:var(--accent)}
+#phrase:not(.empty):before{content:"“";margin-left:-.06em}
+#phrase:not(.empty):after{content:"”"}
+footer{height:clamp(84px,13vh,135px);border-top:1px solid var(--rule);gap:8px}
+#why{display:flex;align-items:center;gap:7px;font-size:14px;min-height:44px;font-weight:600;white-space:nowrap}
+#why svg{width:18px}
+.control{gap:12px}
+#previous,#next{display:flex;align-items:center;justify-content:center;height:54px;min-width:54px;border-radius:99px;border:1.5px solid var(--ink);font-size:16px;font-weight:600}
+#next{background:var(--ink);color:var(--paper);padding:0 25px;gap:13px}
+.control svg{width:24px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round}
+.hint{font-size:13px;opacity:.68;margin-left:auto;margin-right:20px}
+dialog{color:#191919;background:#fffdf4;width:min(90vw,520px);border:1px solid;border-radius:24px;margin:auto;max-height:80dvh;overflow:auto;padding:clamp(22px,4vw,38px);box-shadow:0 12px 85px #0002}
+dialog::backdrop{background:#0c102b85}
+dialog h2{font-size:24px;margin:0 0 18px}
+dialog p,dialog li{line-height:1.75;font-size:15px;overflow-wrap:anywhere}
+dialog p+p{margin-top:10px}
+#dismiss{float:right;width:38px;height:38px;border-radius:50%;background:#1616160c;font-size:24px;line-height:1}
+#notes .actions{margin:16px 0 0;justify-content:center}
+#notes .actions button,#sourceList button{white-space:nowrap;line-height:1.4;border-color:currentColor;min-height:44px}
+#sourceList button{text-decoration:underline;text-underline-offset:3px}
+dialog ul{margin:10px 0;padding-left:1.2em}
+dialog small{display:block;margin-top:18px;line-height:1.6;opacity:.7}
+@media(hover:hover){#next:hover{transform:translateX(3px)}#previous:not(:disabled):hover{background:var(--soft)}.chips button:hover:before{opacity:1}#why:hover{text-decoration:underline}}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes bloom{from{transform:scale(.74) rotate(-14deg);opacity:.15}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes drift{50%{transform:translateY(-7px) rotate(-2deg)}}
+@keyframes wink{0%,91%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+@keyframes glint{0%,100%{transform:scale(.78)}50%{transform:scale(1.08) rotate(9deg)}}
+@keyframes tick{from{transform:scaleY(.05)}}
+@keyframes speak{0%,100%{transform:scaleY(.42)}50%{transform:scaleY(1)}}
+@keyframes orbit{from{transform:rotate(-125deg)}}
+.current .copy>*{animation:rise .6s var(--ease) backwards}
+.current .copy>:nth-child(2){animation-delay:.04s}
+.current .copy>:nth-child(3){animation-delay:.10s}
+.current .copy>:nth-child(n+4){animation-delay:.16s}
+.current .art>svg{animation:bloom .8s var(--ease) both}
+.current .float,.current .eyes,.current .shine,.current .wave,.current .sprout{transform-box:fill-box;transform-origin:center}
+.current .float{animation:drift 5s ease-in-out infinite}
+.current .eyes{animation:wink 4.5s ease-in-out infinite}
+.current .shine{animation:glint 2.4s ease-in-out infinite}
+.current .shine:nth-child(2n){animation-delay:-1.4s}
+.current .wave{animation:speak 1.5s ease-in-out infinite}
+.current .sprout{transform-origin:center bottom;animation:tick .66s var(--ease) backwards}
+.current #hand{transform-origin:250px 250px;animation:orbit .94s var(--ease) backwards}
+@media(max-width:1000px) and (min-width:761px){.layout{padding-inline:0;grid-template-columns:53% 47%}.legend{gap:8px 12px}.metrics{gap:15px}.metric{gap:.34em}.range{font-size:12px}.moment{font-size:13vw}}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+  :root{--edge:clamp(18px,5.6vw,41px)}
+  header{height:clamp(58px,8.5svh,84px)}.brand{gap:9px}.brand-name{font-size:clamp(21px,5vw,30px);gap:7px}
+  .edition{font-size:12px}.badge{font-size:10px;padding:3px 6px}
+  .pager{gap:12px}#page{font-size:14px}.chips{gap:3px}.chips button{width:13px}.chips button:before{height:4px}
+  .layout{grid-template-columns:100%;align-content:space-evenly;gap:clamp(12px,2.4vh,28px);padding:clamp(13px,2.4vh,28px) 0}
+  .copy{max-width:100%}.stamp{font-size:clamp(14px,3.8vw,20px)}.summary{font-size:clamp(20px,5.6vw,31px);margin:2.5svh 0 2px}
+  .range{margin-top:6px;font-size:clamp(11px,3vw,15px);line-height:1.5}
+  .amount{gap:14px}.amount .unit{font-size:clamp(17px,4.7vw,26px)}
+  #total{font-size:clamp(70px,min(24.2vw,12svh),158px)}
+  #total.compact{font-size:clamp(44px,14vw,120px)}
+  .metrics{gap:21px;margin-top:1.7svh}.metric{gap:7px}.metric b{font-size:clamp(24px,6.6vw,43px)}
+  .metric span{font-size:clamp(12px,3.4vw,18px)}.metrics i{height:22px}
+  #overviewNote{margin-top:10px}
+  .art>svg{width:min(87%,39svh,480px)}
+  #sun{width:min(83%,33svh,425px)}.legend{gap:6px 13px;margin-top:1vh}.legend li{font-size:12px}
+  .title{font-size:clamp(33px,min(10vw,5.65svh),66px);margin:2.9svh 0;max-width:13em}
+  .title.medium{font-size:clamp(26px,min(8.2vw,5svh),50px)}
+  .title.long{font-size:clamp(21px,min(6.8vw,4.3svh),43px)}
+  .moment{font-size:clamp(76px,min(29vw,15svh),180px);margin:3.8svh 0 2.5svh -.05em}
+  .moment.empty{font-size:10vw}.date{font-size:clamp(22px,6.1vw,38px)}
+  .blurb{font-size:clamp(17px,4.6vw,25px)}.detail{font-size:clamp(12px,3.4vw,17px);margin-top:8px}
+  footer{height:clamp(70px,10svh,96px)}.hint{display:none}
+  #why{font-size:13px;gap:5px}.control{gap:8px}#previous,#next{min-width:45px;height:45px;font-size:14px}#next{gap:8px;padding:0 17px}
+  .control svg{width:21px}
+}
+@media(max-width:410px){.chips{display:none}}
+@media(max-height:690px) and (max-width:760px){
+  #sun{width:min(59%,25svh)}.art>svg{width:min(65%,31svh)}.layout{gap:8px;padding-block:8px}
+  .legend li{font-size:11px}.legend i{width:8px;height:8px}.summary{margin-top:12px}
+  .metrics{margin-top:8px}.legend{gap:4px 10px}.badge{padding:2px 4px}.edition{font-size:11px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .layout{grid-template-columns:55% 45%;gap:0;padding:10px 0}.art>svg,#sun{width:min(90%,50vh)}
+  header,footer{height:54px}.summary{font-size:18px;margin-top:10px}#total{font-size:16vh}
+  .title,.title.medium{font-size:8vh}.moment{font-size:21vh;margin:3vh 0}.metrics{margin-top:10px}
+  .blurb,.stamp,.metric span{font-size:14px}.date{font-size:18px}.metric b{font-size:20px}
+  .detail,.range,.legend li{font-size:11px;margin-top:4px}.hint{display:none}#previous,#next{height:40px;min-width:40px}
+}
+body[data-slide="4"]{--paper:#ffdc72;--ink:#30221f;--accent:#862612;--soft:#6b260f15}
+body[data-slide="5"]{--paper:#b6eed2;--ink:#10302a;--accent:#204e40;--soft:#04413515}
+body[data-slide="6"]{--paper:#ff885d;--ink:#271c26;--accent:#481929;--soft:#3c1c2817}
+body[data-slide="7"]{--paper:#211937;--ink:#fffbf0;--accent:#fee87b;--soft:#fff2}
+.stamp:after{content:"";display:inline-block;width:.13em;height:1.1em;margin-left:-.15em;background:currentColor}
+.current .stamp:after{animation:caret 1.2s steps(1) infinite}
+@keyframes caret{0%,58%{opacity:1}59%,100%{opacity:.13}}
+.chips{gap:4px}.chips button{width:24px}
+#turns.compact{font-size:min(11vw,14vh)}
+#turns{font-weight:750;font-size:clamp(88px,min(14vw,21.5vh),245px);letter-spacing:-.023em;line-height:1.08;margin:0 0 20px -.05em}
+#turns.compact{font-size:clamp(49px,8vw,130px)}
+.timeline{display:flex;flex-direction:column;gap:clamp(25px,5vh,60px);position:relative;padding:20px 5% 20px 8%}
+.letter{position:relative;background:#fff8ea;color:#271c26;border:2px solid;padding:clamp(22px,2.4vw,48px);border-radius:5px;box-shadow:6px 7px currentColor;transform:rotate(-3deg);max-width:100%}
+.letter:first-child{margin-right:6%}
+.letter:last-child{margin-left:6%;transform:rotate(3deg);background:#ffe880}
+.letter span{display:block;font:bold clamp(14px,1.15vw,20px) var(--mono);opacity:.77}
+.letter blockquote{font-weight:700;font-size:clamp(19px,1.9vw,35px);line-height:1.42;letter-spacing:-.035em;margin-top:10px;overflow-wrap:anywhere}
+.letter:after{content:"";position:absolute;background:#b6ebd8aa;height:23px;width:28%;left:36%;top:-12px;transform:rotate(5deg)}
+.letter:last-child:after{background:#a1aaffb0;transform:rotate(-7deg)}
+.curl{width:24%;position:absolute;left:0;top:calc(50% - 10%);z-index:2;transform:rotate(50deg);color:#251c2d}
+.current .letter{animation:drop .72s var(--ease) backwards}.current .letter:last-child{animation-delay:.28s}
+@keyframes drop{from{opacity:0;transform:translate(12px,-40px) rotate(10deg)}}
+.final{grid-template-rows:auto auto;align-content:center;row-gap:28px}
+.final .copy{grid-row:1;grid-column:1;align-self:end}
+#posterBox{grid-row:1/3;grid-column:2;display:grid;place-items:center;align-self:center;margin:0}
+#poster{max-width:99%;width:min(49vh,425px);height:auto;box-shadow:0 1.2em 3.2em #0a022942;border-radius:12px;display:block}
+#reveal{margin-bottom:16px}
+.actions{grid-row:2;grid-column:1;align-self:start;display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.actions button{border-radius:50px;border:1.5px solid var(--ink);padding:14px 21px;font-weight:650;display:flex;align-items:center;gap:8px}
+.actions svg{width:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#save{color:#211937;background:var(--accent);border-color:var(--accent)}
+#feedback{font-size:13px;flex-basis:100%;line-height:1.5}
+#feedback:empty{display:none}
+#tags{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+#tags span{border-radius:8px;background:#efeadc;font-size:13px;padding:7px}
+#instruction{font-size:15px;line-height:1.6;font-family:inherit;width:100%;min-height:156px;border-radius:9px;margin:10px 0;padding:10px;background:#fff;color:#151515;resize:vertical}
+#posterPreview{display:block;width:min(100%,42vh);margin:14px auto 0}
+@media(max-width:1020px){.chips button{width:16px}.edition{font-size:13px}.final .actions button{padding:12px 14px;font-size:14px}}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+  .chips,.edition .subtitle{display:none}
+  .edition{font-size:14px}
+  #turns{font-size:clamp(76px,min(28vw,14svh),160px);margin-bottom:12px}
+  #turns.compact{font-size:min(14vw,13svh)}
+  .timeline{padding:12px 4% 14px 6%;gap:clamp(22px,4svh,46px)}
+  .letter{padding:clamp(14px,2.6svh,27px)}.letter:after{height:18px;top:-9px}
+  .letter blockquote{font-size:clamp(16px,4.6vw,27px);margin-top:6px}
+  .curl{width:18%;left:-5%}
+  .double .title{margin:1.7svh 0}
+  .final{grid-template-rows:auto auto auto;grid-template-columns:100%;row-gap:12px;align-content:space-evenly;padding-block:12px}
+  .final .copy,.final #posterBox,.final .actions{grid-column:1;grid-row:auto}
+  .final .copy{text-align:center}.final .stamp,.actions{justify-content:center;margin:auto}
+  #poster{width:min(88%,52vw + 13vh,39svh,420px);max-height:52svh;border-radius:8px}
+  .final.has-poster #reveal{display:none}.final.has-poster #caution{font-size:12px;opacity:.8;margin-top:5px}
+  .actions{gap:7px}.actions button{font-size:13px;padding:10px 12px}
+  .actions svg{width:16px}#feedback{text-align:center;font-size:11px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .final{grid-template-columns:55% 45%;grid-template-rows:auto auto}
+  .final .copy,.final .actions{grid-column:1;text-align:left;justify-content:flex-start;margin:0}
+  .final #posterBox{grid-row:1/3;grid-column:2}#poster{width:45vh;max-height:none}
+  .final .stamp{margin:0}.timeline{gap:16px}.letter{padding:13px}.letter blockquote{font-size:15px}
+  #turns{font-size:16vh}.final #reveal{margin-top:10px}
+}
+@media(max-height:660px) and (max-width:760px) and (orientation:portrait){
+  .final{row-gap:8px;padding-block:6px}#poster{width:min(83%,36svh)}
+  .final .actions button{padding:10px 12px}.final.has-poster #caution{max-width:20em;margin-inline:auto}
+}
+/* Give voice and reading order priority over ornaments. */
+.eyeline:empty,.memory:empty,.detail:empty,.sequence:empty,.blurb:empty,#nightOwner:empty{display:none}
+.eyeline,.memory small,.sequence small{display:block;color:var(--accent);font-weight:700;font-size:clamp(14px,1.23vw,20px);line-height:1.5;letter-spacing:.025em}
+.eyeline{margin:clamp(22px,4.2svh,60px) 0 0}.eyeline+.title{margin-top:1.8svh}
+.memory{border-left:4px solid var(--accent);padding-left:1em;margin-top:clamp(18px,3.7svh,48px);max-width:35em}
+.memory blockquote,.sequence blockquote{font-size:clamp(19px,min(1.95vw,3.2svh),37px);font-weight:650;line-height:1.48;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:pretty}
+.memory blockquote{margin-top:6px}
+.sequence{display:grid;gap:clamp(14px,2.4svh,32px);position:relative}
+.sequence>div{position:relative;padding-left:24px}
+.sequence>div:before{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--accent);top:.45em;left:0}
+.sequence>div:not(:last-child):after{content:"";position:absolute;width:1px;background:var(--accent);opacity:.4;top:1.25em;bottom:-2.4svh;left:4px}
+.sequence blockquote{margin-top:3px;font-size:clamp(17px,min(1.62vw,2.95vh),32px)}
+#question.long,#curious.long{font-size:clamp(30px,min(3.48vw,6vh),68px);line-height:1.34;max-width:14em}
+#turns{font-size:clamp(65px,min(9vw,13svh),176px)}
+#longHeadline{font-size:clamp(21px,2vw,36px);margin-top:2.6svh}
+#turns:empty,#longDetail:empty{display:none}
+#whyLine{margin-bottom:2.4svh;font-size:clamp(19px,1.8vw,34px);line-height:1.4}
+.final:not(.has-poster){grid-template-rows:auto auto;align-content:center}
+.final:not(.has-poster) .copy,.final:not(.has-poster) .actions{grid-column:1/3}
+.final:not(.has-poster) #examples{grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));max-width:1060px}
+.final:not(.has-poster) #examples>div{padding:18px 22px;background:var(--soft);border-radius:12px}
+.final:not(.has-poster) #examples>div:before,.final:not(.has-poster) #examples>div:after{display:none}
+.final:not(.has-poster) #examples blockquote{font-size:clamp(21px,2.18vw,37px)}
+.final:not(.has-poster) .copy{align-self:center}
+.final:not(.has-poster) #reveal{max-width:17em}
+.final.has-poster #reveal{font-size:min(4.5vw,7.5svh);margin-block:2.8svh 1svh}
+#caution{margin-top:2svh}
+#profileHint{display:none}
+.slide.tight .layout{row-gap:10px;padding-block:8px}
+.slide.tight .art>svg{width:min(60%,23svh)}
+.slide.tight .title,.slide.tight .summary,.slide.tight .eyeline,.slide.tight .memory,.slide.tight .metrics{margin-block:12px 6px}
+.slide.tight .sequence{gap:9px}
+.slide.tight .memory blockquote,.slide.tight .sequence blockquote{font-size:clamp(15px,1.38vw,24px)}
+.slide.tight .moment{margin-block:12px}
+.slide.tight #turns{margin-bottom:8px}
+.slide.compact-reading .art>svg{display:none}
+.slide.compact-reading .legend{margin:0}
+.slide.compact-reading #poster{width:min(25svh,50%);max-height:none}
+.slide.compact-reading .layout{align-content:center}
+.slide.compact-reading .sequence blockquote,.slide.compact-reading .letter blockquote{font-size:15px}
+.slide.compact-reading .title{font-size:clamp(21px,5vw,33px)}
+.slide.compact-reading .detail{font-size:13px;margin-top:6px}
+.slide.compact-reading .timeline{padding:5px 5% 12px}
+.slide.compact-reading .letter{padding:12px}
+.slide.compact-reading .letter blockquote{margin-top:3px}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .eyeline,.memory small,.sequence small{font-size:clamp(13px,3.7vw,18px)}
+ .memory{margin-top:2.5svh;padding-left:13px;border-left-width:3px}
+ .memory blockquote{font-size:clamp(17px,4.95vw,24px);margin-top:4px}
+ .sequence{gap:1.7svh}
+ .sequence>div{padding-left:18px}
+ .sequence>div:before{width:8px;height:8px}
+ .sequence blockquote{font-size:clamp(16px,4.7vw,23px);margin:2px 0 0}
+ #longHeadline{font-size:clamp(18px,5vw,25px)}
+ #turns{font-size:clamp(58px,19vw,105px);margin-bottom:2svh}
+ .art>svg{width:min(77%,31svh)}
+ #sun{width:min(69%,26svh)}
+ #typewriter{width:min(62%,21svh)}
+ #total{font-size:clamp(62px,min(22vw,10.8svh),145px)}
+ .moment{font-size:clamp(71px,min(26vw,13svh),160px)}
+ #question.long,#curious.long{font-size:clamp(25px,min(7.95vw,4.5svh),46px)}
+ #whyLine{font-size:clamp(16px,4.25vw,23px);margin:1.5svh 0}
+ .final .copy{text-align:left}.final .stamp{margin:0}
+ .final:not(.has-poster) .copy,.final:not(.has-poster) .actions{grid-column:1}
+ .final:not(.has-poster) #examples{grid-template-columns:1fr;gap:2svh;padding:12px 0 0}
+ .final:not(.has-poster) #examples>div{padding:14px 16px}
+ .final:not(.has-poster) #examples blockquote{font-size:clamp(17px,4.95vw,24px)}
+ .final:not(.has-poster) #reveal{margin-top:3svh}
+ .final.has-poster #caution{font-size:12px;max-width:none;margin-top:1.2svh}
+ .final.has-poster #examples blockquote{font-size:clamp(15px,4.05vw,21px);line-height:1.34}
+ .final.has-poster #examples{gap:1.2svh}
+ .final.has-poster #profileHint{display:inline;color:var(--ink);font-size:clamp(13px,3.8vw,18px);letter-spacing:0}
+ .slide.compact-reading .final:not(.has-poster) #examples{padding-top:2px;gap:9px}
+ .slide.compact-reading .final:not(.has-poster) #examples>div{padding:10px 14px}
+ #poster{width:min(71%,31svh,380px);max-height:none}
+ .slide.tight #poster{width:min(56%,28svh)}
+ .slide.tight #total{font-size:min(19vw,10svh)}
+ .slide.tight #sun{width:min(53%,19svh)}
+ .slide.tight #typewriter{width:min(43%,14svh)}
+ .slide.tight .final #whyLine{margin:5px 0}
+ .slide.tight .sequence small{font-size:12px}
+ .slide.tight .sequence blockquote{font-size:15px;line-height:1.36}
+ .slide.compact-reading #poster{width:min(43%,22svh)}
+ .slide.compact-reading .final.has-poster #caution{display:none}
+ .slide.compact-reading .final.has-poster .sequence{gap:5px}
+ .slide.compact-reading .final.has-poster .sequence>div{padding-left:12px}
+ .slide.compact-reading .final.has-poster .sequence small{display:inline;margin-right:5px}
+ .slide.compact-reading .final.has-poster .sequence blockquote{display:inline}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body data-slide="0">
+<div class="frame">
+  <header>
+    <div class="brand">
+      <div class="brand-name"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 0l4 10 10-5-3 11 9 4-9 4 3 11-10-5-4 10-4-10-10 5 3-11-9-4 9-4-3-11 10 5z"/><circle cx="20" cy="20" r="4.5" fill="var(--paper)"/></svg>WrapMe</div>
+      <span id="edition" class="edition"></span><span id="sample" class="badge" hidden>合成示例</span>
+    </div>
+    <nav class="pager" aria-label="切换页面">
+      <div class="chips"><button aria-label="数据总览"></button><button aria-label="聊得最多的问题"></button><button aria-label="最晚的聊天时间"></button><button aria-label="你说过最多的话"></button><button aria-label="聊得最久的那件事"></button><button aria-label="你的奇思妙想"></button><button aria-label="后来呢"></button><button aria-label="AI 眼里的你"></button></div>
+      <div id="page" role="status" aria-live="polite"><b id="pageNumber">1</b><span id="pageTotal"> / 8</span></div>
+    </nav>
+  </header>
+  <main id="deck" aria-label="我的 AI 对话回顾">
+    <section class="slide current" aria-labelledby="s1"><div class="layout">
+      <div class="copy">
+        <h1 class="stamp" id="s1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10m8 9V4m8 15v-6" stroke-width="4"/></svg>数据总览</h1>
+        <p class="range" id="dates"></p>
+        <p class="summary" id="headline">你一共发出了</p>
+        <p class="amount"><b id="total"></b><span class="unit" id="unit">条输入</span></p>
+        <div class="metrics" id="metrics"><div class="metric"><b id="sessions"></b><span id="sessionUnit">段会话</span></div><i></i><div class="metric"><b id="days"></b><span>个活跃日</span></div></div>
+        <div id="peakStory" class="memory"></div><p class="detail" id="overviewNote"></p>
+      </div>
+      <figure class="art" aria-label="各来源输入数"><svg aria-hidden="true" id="sun" viewBox="0 0 500 500"></svg><ul id="legend" class="legend"></ul></figure>
+    </div></section>
+    <section class="slide" aria-labelledby="s2" inert><div class="layout">
+      <div class="copy">
+        <h2 class="stamp" id="s2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-6 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 10h.2m3.8 0h.2m3.8 0h.2"/></svg><span id="askHeading">聊得最多的问题</span></h2>
+        <p id="askDate" class="eyeline"></p><p id="question" class="title"></p><p id="questionHits" class="blurb"></p><div id="askStory" class="memory"></div><p id="questionDetail" class="detail"></p>
+      </div>
+      <figure class="art" aria-hidden="true"><svg id="cloud" viewBox="0 0 500 460">
+        <g stroke="#391a33" stroke-linejoin="round" stroke-width="4.5">
+          <path d="M92 96Q239 10 393 85Q498 128 460 258Q445 310 412 329L443 410Q440 423 429 416L321 361Q165 387 84 289Q4 196 92 96Z" fill="#9671ef"/>
+          <path d="M72 123Q218 39 373 114Q466 166 423 280Q385 386 196 357L70 421Q60 427 61 414L95 310Q-27 221 72 123Z" fill="#fc725e"/>
+          <path d="M77 108C120 63 218 48 316 77C422 110 438 204 390 274C350 335 275 350 213 335L111 386Q103 389 105 378L124 315C15 272 5 176 77 108Z" fill="#fff8df"/>
+        </g>
+        <text class="num" id="chatNum" x="219" y="224" fill="#391a33" text-anchor="middle" font-size="142">?</text>
+        <text id="chatUnit" x="222" y="280" fill="#391a33" text-anchor="middle" font-size="31" font-weight="700"></text>
+        <g class="float" stroke="#391a33" stroke-width="4.5"><path fill="#ffdc47" d="M414 36l8 33 30-18-15 33 41 2-37 16 26 29-39-10-1 41-18-37-24 26 6-34-36 2 31-20-26-20 36 3-8-39 18 26z" stroke-linejoin="round"/>
+          <path d="m46 298-22 10m37 9-15 19m30-12-4 21" fill="none" stroke-linecap="round" stroke-width="7"/></g>
+      </svg></figure>
+    </div></section>
+    <section class="slide" aria-labelledby="s3" inert><div class="layout">
+      <div class="copy">
+        <h2 class="stamp" id="s3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a8 8 0 1 0 10 11zM18 3v5m-2.5-2.5h5"/></svg>最晚的聊天时间</h2>
+        <p class="moment" id="moment"></p><p id="date" class="date"></p><p id="nightOwner"></p><div id="nightStory" class="memory"></div><p class="detail" id="nightDetail"></p>
+      </div>
+      <figure class="art" aria-label="按小时分布，标记本期最晚的发言"><svg id="dial" viewBox="0 0 500 500" aria-hidden="true"></svg></figure>
+    </div></section>
+    <section class="slide" aria-labelledby="s4" inert><div class="layout">
+      <div class="copy">
+        <h2 class="stamp" id="s4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6H4v8h5.5V6C9.5 14 8 18 4 19M20 6h-6v8h6V6c0 8-2 12-6 13"/></svg>你说过最多的话</h2>
+        <p class="eyeline" id="phraseDate"></p><blockquote id="phrase" class="title"></blockquote><p id="phraseHits" class="blurb"></p><div id="phraseStory" class="memory"></div><p id="phraseDetail" class="detail"></p>
+      </div>
+      <figure class="art" aria-hidden="true"><svg id="echo" viewBox="0 0 500 450">
+        <g id="waves"></g>
+        <g class="float">
+          <g stroke="#151638" stroke-width="5" stroke-linejoin="round" fill="#ffea70">
+            <path d="M44 199a91 91 0 1 1 182 0c0 94-68 150-140 171l-18-37q71-33 74-52C89 290 44 250 44 199Z"/>
+            <path d="M268 167a91 91 0 1 1 182 0c0 94-68 150-140 171l-18-37q71-33 74-52C313 258 268 218 268 167Z"/>
+          </g>
+          <g class="eyes" fill="#17163c"><ellipse cx="116" cy="184" rx="9" ry="20"/><ellipse cx="155" cy="184" rx="9" ry="20"/></g>
+          <g stroke="#17163c" fill="none" stroke-width="7" stroke-linecap="round"><path d="M95 218q37 43 77 0M321 152q13-22 26 0m22 0q13-22 26 0"/></g>
+          <path d="M337 177q19 45 45 0Z" fill="#17163c"/>
+        </g>
+      </svg></figure>
+    </div></section>
+    <section class="slide" aria-labelledby="s5" inert><div class="layout">
+      <div class="copy">
+        <h2 class="stamp" id="s5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h12M3 19h16"/></svg>聊得最久的那件事</h2>
+        <p class="summary" id="longHeadline">同一场对话，你发了</p>
+        <div class="amount"><b id="turns"></b><span class="unit" id="turnUnit">条</span></div>
+        <p class="blurb" id="longTopic"></p><div class="sequence" id="outline"></div><p class="detail" id="longDetail"></p>
+      </div>
+      <figure class="art" aria-hidden="true"><svg viewBox="0 0 500 490" id="typewriter">
+        <ellipse cx="260" cy="429" rx="205" ry="20" fill="#321916" opacity=".12"/>
+        <g stroke="#301f1c" stroke-width="5" stroke-linejoin="round">
+          <rect x="40" y="163" width="420" height="33" rx="8" fill="#342225"/>
+          <path d="M126 229V60C136 20 243 56 376 20V243Z" fill="#fff9e9"/>
+          <g id="typeLines" stroke-width="9" stroke-linecap="round"></g>
+          <rect x="69" y="185" width="362" height="113" rx="34" fill="#fc592f"/>
+          <path d="M73 276h354l34 105q12 46-26 46H65q-38 0-26-46Z" fill="#ae3224"/>
+          <path d="M75 252h350l33 110q8 31-21 31H63q-29 0-21-31Z" fill="#ff7042"/>
+          <rect x="170" y="214" width="160" height="13" rx="6" fill="#fff3a4"/>
+          <g fill="#fff9e6" id="keys" stroke-width="3.5"></g>
+          <rect x="152" y="352" width="196" height="20" rx="10" fill="#fff9e6" stroke-width="3.5"/>
+          <path class="shine" d="M57 50q6 43 37 44-31 4-37 43Q53 99 22 94q31-5 35-44Z" fill="#fff9e6"/>
+          <path class="shine" d="M418 45q5 31 32 33-27 3-32 31-3-28-30-31 27-3 30-33Z" fill="#fff9e6"/>
+        </g>
+      </svg></figure>
+    </div></section>
+    <section class="slide" aria-labelledby="s6" inert><div class="layout">
+      <div class="copy">
+        <h2 class="stamp" id="s6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2q0 10 9 10-9 0-9 10 0-10-8-10 8 0 8-10m9-1v6m-3-3h6"/></svg>你的奇思妙想</h2>
+        <p class="eyeline" id="wonderDate"></p><p class="title" id="curious"></p><p class="detail" id="curiousDetail"></p>
+      </div>
+      <figure class="art" aria-hidden="true"><svg viewBox="0 0 500 445" id="idea">
+        <g transform="rotate(-21 250 220)" stroke="#0f3328" stroke-width="5" stroke-linecap="round">
+          <ellipse cx="250" cy="225" rx="236" ry="68" fill="#aa8ffd"/>
+          <ellipse cx="250" cy="225" rx="202" ry="42" fill="var(--paper)"/>
+          <circle cx="250" cy="220" r="150" fill="#fff06f"/>
+          <path d="M114 163q25-71 117-77M124 174l-6 14" fill="none" stroke="#fffce9" stroke-width="10"/>
+          <path d="M14 225a236 68 0 0 0 472 0l-34 0a202 42 0 0 1-404 0Z" fill="#aa8ffd"/>
+          <g class="eyes" fill="#13302e"><ellipse cx="217" cy="166" rx="9" ry="22"/><ellipse cx="283" cy="166" rx="9" ry="22"/></g>
+          <ellipse cx="250" cy="212" rx="14" ry="18" fill="#13302e"/>
+          <path d="M171 196h22m112 0h22" stroke="#fa684b" stroke-width="11"/>
+        </g>
+        <g id="orbits"></g>
+      </svg></figure>
+    </div></section>
+    <section class="slide" aria-labelledby="s7" inert><div class="layout double">
+      <div class="copy">
+        <h2 class="stamp" id="s7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h15l-5-5m6 17H5l5 5"/></svg>后来呢？</h2>
+        <p class="title" id="thread"></p><p class="detail" id="threadNote"></p>
+      </div>
+      <div class="timeline">
+        <div id="early" class="letter"><span></span><blockquote></blockquote></div>
+        <svg class="curl" viewBox="0 0 126 104" aria-hidden="true"><path d="M7 5c125-9 91 77 53 49C33 35 22 87 110 87M89 70l24 17-23 11" stroke="currentColor" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div id="late" class="letter"><span></span><blockquote></blockquote></div>
+      </div>
+    </div></section>
+    <section class="slide" aria-labelledby="s8" inert><div class="layout final">
+      <div class="copy">
+        <h2 class="stamp" id="s8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>AI 眼里的你</h2>
+        <p class="title" id="reveal"></p><p id="whyLine" class="blurb"></p><div id="examples" class="sequence"></div><p class="detail" id="caution"></p>
+      </div>
+      <figure id="posterBox"><canvas id="poster" width="1080" height="1440" role="img" aria-label="年度人格海报"></canvas></figure>
+      <div class="actions">
+        <button id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>保存海报</button>
+        <button id="copyPrompt" type="button">复制生成指令</button>
+        <p id="feedback" role="status"></p>
+      </div>
+    </div></section>
+  </main>
+  <footer>
+    <button id="why" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" fill="none" stroke-width="1.8"/><path stroke="currentColor" d="M12 11v6m0-10v2" stroke-width="2.5"/></svg><span id="whyLabel">统计说明</span></button>
+    <span class="hint">左右滑动，或用方向键翻页</span>
+    <div class="control">
+      <button id="previous" aria-label="上一页" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button>
+      <button id="next"><span id="nextText">下一页</span><svg viewBox="0 0 24 24" aria-hidden="true"><path id="arrow" d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+    </div>
+  </footer>
+</div>
+<dialog id="notes" aria-labelledby="methodTitle">
+  <button id="dismiss" aria-label="关闭说明">×</button><h2 id="methodTitle">统计说明</h2>
+  <p id="scope"></p><p id="method"></p><p id="coverage"></p><ul id="sourceList"></ul>
+  <div id="tags"></div>
+  <textarea id="instruction" aria-label="生成指令" readonly hidden>请用已有权限将 https://github.com/sekitou25/wrapme2026 的 main 分支完整下载到独立临时目录，先检查 skills/wrapped/SKILL.md 和脚本，再按说明用本机 Python 离线只读分析我已授权的本地 AI 会话和导出，按本机时区生成并打开或交付《WrapMe 2026 · 这一年，AI 眼里的你》八页单文件 HTML，不安装、不上传、不追问，受限时说明原因。</textarea>
+  <img id="posterPreview" alt="可长按保存的海报" hidden>
+  <small>仅在本地生成。完整文件可能含你的原话和作息信息，请谨慎分享。</small>
+</dialog>
+<script type="application/json" id="wrap-data">
+{
+ "source": "sample",
+ "kind": "year",
+ "label": "2026年",
+ "year": 2026,
+ "toDate": true,
+ "sources": [
+  {
+   "name": "Other",
+   "count": 22
+  }
+ ],
+ "reportMeta": {
+  "version": 3,
+  "periodKey": "2026",
+  "state": "ok",
+  "coverageText": "含用户导入。",
+  "start": "2026-01-01",
+  "end": "2026-12-20",
+  "cutoff": "2026-12-20T12:00:00+08:00",
+  "timezone": "Asia/Shanghai"
+ },
+ "diagnostic": {
+  "code": "visible",
+  "files": 1,
+  "read": 1,
+  "valid": 22,
+  "undated": 0
+ },
+ "overview": {
+  "inputs": 22,
+  "sessions": 12,
+  "activeDays": 12,
+  "unknownSession": 0
+ },
+ "live": 22,
+ "hours": [
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  4,
+  0,
+  9,
+  3,
+  2,
+  3,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "question": {
+  "text": "橙子手作社用的橡木托盘总是翘，能压平吗？",
+  "sessions": 4,
+  "mentions": 4,
+  "tied": 1
+ },
+ "latest": {
+  "time": "02:29:00",
+  "date": "2026-07-19",
+  "tied": 1
+ },
+ "quote": {
+  "text": "歇会儿吧",
+  "count": 3,
+  "exact": 3,
+  "tied": 1
+ },
+ "conversation": {
+  "count": 6,
+  "topic": "",
+  "mentions": 0,
+  "tied": 1
+ },
+ "curiosities": [
+  "要是树桩也会写日记，它用年轮翻页吗？"
+ ],
+ "timeline": {
+  "topic": "",
+  "first": {
+   "date": "2026-01-08",
+   "text": "橙子手作社这批橡木托盘一晒就翘，怎么弄平？"
+  },
+  "last": {
+   "date": "2026-10-21",
+   "text": "橙子手作社的托盘烘干后还是会翘，怎么办？"
+  }
+ },
+ "portrait": {
+  "index": 8,
+  "title": "发明家",
+  "celebrity": "鲁班",
+  "partner": "工程师",
+  "joke": "为了少点一次鼠标，咱俩造了台会点鼠标的机器。",
+  "signal": "从材料到手作成品",
+  "reading": "你在不同的对话里提过用什么、怎么动手，以及想把它做成什么。",
+  "sessions": 3,
+  "days": 3,
+  "count": 3,
+  "brief": 3,
+  "repeated": 0,
+  "domains": 0,
+  "secondary": "",
+  "tied": 1
+ },
+ "evidence": {
+  "available": 22,
+  "limited": false,
+  "peak": "2026-06-12",
+  "peakCount": 6,
+  "busy": [
+   {
+    "date": "2026-06-12",
+    "text": "想在阳台装个可以折叠的工作台，怎么固定？",
+    "excerpt": false
+   }
+  ],
+  "ask": [
+   {
+    "date": "2026-03-12",
+    "text": "橙子手作社用的橡木托盘总是翘，能压平吗？",
+    "excerpt": false
+   }
+  ],
+  "night": [
+   {
+    "date": "2026-07-19",
+    "text": "给桌腿套上旧毛线袜，楼下就听不见响声了。",
+    "excerpt": false
+   }
+  ],
+  "speech": [
+   {
+    "date": "2026-06-12",
+    "text": "歇会儿吧",
+    "excerpt": false
+   }
+  ],
+  "adjacent": [
+   {
+    "date": "2026-06-12",
+    "text": "台板展开后碰到了花架，移哪边比较好？",
+    "excerpt": false
+   }
+  ],
+  "relation": "after",
+  "turns": [
+   {
+    "date": "2026-06-12",
+    "text": "想在阳台装个可以折叠的工作台，怎么固定？",
+    "excerpt": false
+   },
+   {
+    "date": "2026-06-12",
+    "text": "台板展开后碰到了花架，移哪边比较好？",
+    "excerpt": false
+   },
+   {
+    "date": "2026-06-12",
+    "text": "把台板缩短一掌，花架留在原地。",
+    "excerpt": false
+   }
+  ],
+  "oneDay": true,
+  "ordered": true,
+  "wonder": [
+   {
+    "date": "2026-05-02",
+    "text": "要是树桩也会写日记，它用年轮翻页吗？",
+    "excerpt": false
+   }
+  ],
+  "request": false,
+  "other": [],
+  "mode": "",
+  "observation": {
+   "kind": "profile",
+   "body": "",
+   "count": 0,
+   "sessions": 0,
+   "days": 0,
+   "lines": [
+    {
+     "date": "2026-04-01",
+     "text": "我想用旧窗帘缝一个放工具的布袋。",
+     "excerpt": false
+    },
+    {
+     "date": "2026-09-02",
+     "text": "用旧木板搭一座给小鸟躲雨的棚子。",
+     "excerpt": false
+    }
+   ]
+  },
+  "members": [
+   {
+    "entry": 1,
+    "scene": 1,
+    "date": "2026-01-08"
+   },
+   {
+    "entry": 5,
+    "scene": 3,
+    "date": "2026-03-12"
+   },
+   {
+    "entry": 17,
+    "scene": 8,
+    "date": "2026-08-02"
+   },
+   {
+    "entry": 19,
+    "scene": 10,
+    "date": "2026-10-21"
+   }
+  ],
+  "route": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ }
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('wrap-data').textContent);
+const {overview:v, reportMeta:meta, sources, question:q, latest:night, quote, conversation:longest, timeline, portrait:p} = data;
+const slides = [...document.querySelectorAll('.slide')];
+const chips = [...document.querySelectorAll('.chips button')];
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const put = (id,text) => { $(id).textContent = text; };
+const node = (parent,tag,text) => {
+  const e=document.createElement(tag); e.textContent=text; parent.append(e); return e;
+};
+const number = n => n.toLocaleString('en-US');
+const dateString = iso => {
+  const [y,m,d]=iso.split('-'); return y+' 年 '+Number(m)+' 月 '+Number(d)+' 日';
+};
+const title=(id,text,empty=false)=>{
+  put(id,text);
+  if((id==='thread'||id==='question')&&!empty){
+    $(id).replaceChildren();
+    for(const word of text.split(/(适配|手机屏幕|响应式|单元测试|合并冲突|加载速度|工作效率|提示词|学习计划|Python|怎么|如何|怎样)/))
+      node($(id),'span',word).className=word.length<=4 || word==='Python' ? 'keep':'';
+  }
+  if(empty) $(id).classList.add('empty');
+  if(text.length>=23) $(id).classList.add('long');
+  else if(text.length>=14) $(id).classList.add('medium');
+};
+const historic = v.inputs>0 && !data.live;
+const exact = data.hours.reduce((s,n)=>s+n,0);
+const ev=data.evidence||{};
+const route=ev.route||slides.map((_,i)=>i);
+const condensed=route.length<slides.length;
+put('pageTotal',' / '+route.length);
+chips.forEach((button,i)=>button.hidden=!route.includes(i));
+if(route.length===1){
+  document.querySelector('.control').hidden=true;
+  document.querySelector('.chips').hidden=true;
+  document.querySelector('.hint').textContent='单页摘要';
+}
+const diag=data.diagnostic||{};
+const shortDate=s=>s?Number(s.slice(5,7))+' 月 '+Number(s.slice(-2))+' 日':'';
+const label=(item,extra='')=>[shortDate(item.date),extra,item.excerpt?'原文摘句':''].filter(Boolean).join(' · ');
+const quoted=t=>'“'+t+'”';
+const example=(id,item,line)=>{
+  const box=$(id);
+  if(!item)return;
+  node(box,'small',line);
+  node(box,'blockquote',quoted(item.text));
+};
+const sequence=(id,rows,labels)=>{
+  const el=$(id);
+  for(const [i,x] of rows.entries()){
+    const row=node(el,'div','');
+    node(row,'small',labels?labels[i]:label(x));
+    node(row,'blockquote',quoted(x.text));
+  }
+};
+const messages={
+  absent:['没有找到候选文件','检查已启用的来源，或导入带角色和时间的对话。'],
+  permission:['有来源无法读取','当前权限不足。可使用已经获准的本地导出。'],
+  session:['导出缺少会话号','请保留导出里的 session_id、角色、时间和正文。'],
+  undated:[diag.undated+' 条记录没有有效日期','在本机导出时保留原始发言时间。'],
+  partial_day:['今天的记录只有日期','当天结束后再生成，或补充含实际时分的导出。'],
+  period:['有日期的输入都在区间外','核对统计年份和时区，可指定其他年月重新生成。'],
+  role:['没有识别出本人发言','核对导出是否带有用户角色和消息正文。'],
+  io:['部分文件无法打开','用完整、可读的本地导出重新生成。'],
+  format:['部分记录没有通过校验','检查格式与文件完整性，可使用标准会话导出。'],
+  scope:['没有符合范围的记录','核对时间、已启用的来源和项目排除项。'],
+  history:['仅有月度汇总','如需查看原话，请补充获准的原始会话导出。'],
+  protected:['没有可安全展示的原句','过长、敏感或无法核对的文本不展示。']
+};
+const problem=messages[diag.code]||messages.scope;
+const absent=(i)=>{
+  if(historic)return [
+    '月度汇总包含 '+v.inputs+' 条输入，可读原话 0 条。',
+    '月度汇总保留了 '+v.sessions+' 段可识别会话，未保存每场提问的内容。',
+    '月度汇总没有单条时间。小时分布无法还原最晚的一分钟。',
+    '月度汇总不保存短句，也无法核对逐字出现的次数。',
+    '月度汇总可以核对 '+v.activeDays+' 个活跃日，无法回放同一场的原话。',
+    '月度汇总没有保存问题。需要带本人提问的原始导出。',
+    '月度汇总保留活跃日期，无法判断两天谈的是不是同一件事。',
+    '月度汇总无法验证跨场行为，补充原始对话后才能判断。'
+  ][i];
+  if(!v.inputs)return [
+    problem[1],'可比较的会话为 0 段。导出需保留会话号和本人提问。',
+    '没有本期带时分的发言。只写日期的记录也不能参与比较。',
+    '没有可核对的短句。只有本人消息才参与计数。',
+    '没有可回放的会话。导入时请保留每场独立的会话号。',
+    '这里会保留一条真实提问，当前没有可引用的内容。',
+    '需要带日期的本人发言，才能摆在一起回看。',
+    '可用行为样本为 0 条。'+problem[1]
+  ][i];
+  if(ev.available===0)return [
+    '可核对 '+data.live+' 条输入，没有适合引用的短句。'+problem[1],
+    '有 '+v.sessions+' 段会话，但无法安全核对具体问法。',
+    '可读的 '+data.live+' 条记录都只有日期，不能推算时分。',
+    '没有可逐字核对的安全短句，无法比较次数。',
+    '这批记录不适合摘录，无法重放同一场的发言。',
+    '暂时没有适合在本页引用的提问。无需提供私密原文。',
+    '已知日期无法代替同一件事的两句原话。',
+    '没有符合要求的行为样本，无法核对跨场习惯。'
+  ][i];
+  return '';
+};
+put('edition',meta.periodKey);
+node($('edition'),'span',' · '+(data.kind==='year'?'这一年':'这个月')+'，AI 眼里的你').className='subtitle';
+$('sample').hidden=data.source!=='sample';
+const range=meta.start.replaceAll('-','.')+' — '+(meta.end?meta.end.replaceAll('-','.'):'刚刚开始')
+  +(data.toDate && meta.end===meta.cutoff.slice(0,10)?' '+meta.cutoff.slice(11,16):'');
+put('dates',range+' · '+meta.timezone);
+if(v.inputs){
+  put('total',number(v.inputs)); $('total').classList.toggle('compact',v.inputs>=10000);
+  put('sessions',number(v.sessions)); put('days',number(v.activeDays));
+  if(v.unknownSession) put('sessionUnit','段可识别会话');
+  if(ev.peak){
+    const hit=ev.busy[0];
+    const caption=shortDate(ev.peak)+' 最忙，发了 '+number(ev.peakCount)+' 条';
+    if(condensed&&ev.available){
+      node($('peakStory'),'small',caption);
+      const timing=night?'最晚在 '+shortDate(night.date)+' '+night.time.slice(0,5)+(Number(night.time.slice(0,2))<6?'（前一晚）':''):'没有可比较的时分';
+      node($('peakStory'),'p',timing+'。');
+    }else if(hit)example('peakStory',hit,caption+(hit.excerpt?' · 摘句':''));
+    else node($('peakStory'),'small',caption+(historic?'':' · 没有可核实的当日短句'));
+  }
+  const gap=diag.undated?('另有 '+diag.undated+' 条缺少有效日期，未计入。'):
+    meta.state==='partial'?'来源覆盖范围见统计说明。':'';
+  put('overviewNote',historic?absent(0)+messages.history[1]:!ev.available&&data.evidence?absent(0):
+    (condensed?'精简回顾 · 有 '+ev.available+' 条可安全短引，合并重复片段。'+
+      (q&&!route.includes(1)?'相近提问见于 '+q.sessions+' 段会话。':''):'')+
+    (v.inputs>data.live?'含 '+(v.inputs-data.live)+' 条月度汇总，原话仅来自其余记录。':gap));
+}else{
+  put('headline',problem[0]);put('total','0');put('unit','条本期输入');$('metrics').hidden=true;
+  put('overviewNote',('files' in diag?'找到 '+diag.files+' 个候选文件，读完 '+diag.read+' 个。':'')+problem[1]);
+}
+const ask=ev.ask?.[0];
+if(q){
+  const literal=ask?.text===q.text;
+  title('question',literal?quoted(q.text):q.text);
+  put('askDate',literal?label(ask,'其中一次的原话'):'按问法归纳');
+  put('questionHits',number(q.sessions)+' 段会话，'+number(q.mentions)+' 次相近提问。');
+  if(ask&&!literal)example('askStory',ask,label(ask,'你这样说'));
+  put('questionDetail',(literal?'按相近问法合计。':'')+(q.tied>1?q.tied+' 个问题的会话数并列。':''));
+  put('chatUnit','段会话');$('chatNum').setAttribute('font-size',Math.min(142,325/number(q.sessions).length));
+}else{
+  const heading=ask?'一次提问或请求':'提问记录';
+  put('askHeading',heading);
+  chips[1].setAttribute('aria-label',heading);
+  title('question',ask?quoted(ask.text):'没有可核对的提问',!ask);
+  if(ask)put('askDate',label(ask,'当时的原话'));
+  put('questionDetail',ask?'先记下这一次，不作跨会话排名。':absent(1)||'没有识别到足够明确的问题或请求。');
+}
+if(night){
+  const parts=night.time.split(':');
+  $('moment').append(parts[0]);node($('moment'),'span',':').className='sep';$('moment').append(parts[1]);
+  put('date',dateString(night.date));
+  if(+parts[0]<6){
+    const before=new Date(night.date+'T00:00:00Z');before.setUTCDate(before.getUTCDate()-1);
+    put('nightOwner','凌晨，算在 '+dateString(before.toISOString().slice(0,10))+' 的夜里。');
+  }
+  const line=ev.night?.[0];
+  example('nightStory',line,line?.excerpt?'那一刻的摘句':'那一刻，你写下');
+  put('nightDetail',(!line?'这条发言的原文无法安全展示。':'')+(night.tied>1?'有 '+night.tied+' 条并列，展示较近的一次。':''));
+}else{
+  $('moment').classList.add('empty');put('moment',data.live?'只记下了日期':'没有可比较的时刻');
+  const sameDay=ev.busy?.[0];
+  if(data.live && sameDay)example('nightStory',sameDay,label(sameDay,'当天的一句'));
+  put('nightDetail',absent(2)||data.live+' 条记录只有日期，不能判断几点聊得最晚。');
+}
+const speech=ev.speech?.[0], near=ev.adjacent?.[0];
+if(quote){
+  title('phrase',quote.text);
+  put('phraseHits','你说了 '+number(quote.count)+' 次。');
+  put('phraseDate',quote.text.length<=6?'独立短语 · 完整输入':'完整输入');
+  if(near){
+    const direction=ev.relation==='after'?'接着你说':ev.relation==='before'?'在这之前，你说':'同一场里，你还说';
+    example('phraseStory',near,label(near,direction));
+  }else if(speech)put('phraseDate',label(speech,'完整输入'));
+  put('phraseDetail',(quote.exact!==quote.count?'含空格和标点差异，逐字相同 '+quote.exact+' 次。':'')+
+    (quote.tied>1?'有 '+quote.tied+' 句并列。':''));
+}else{
+  title('phrase',speech?speech.text:'没有可展示的短句',!speech);
+  if(speech)put('phraseDate',label(speech,'一句原话'));
+  put('phraseDetail',speech?'没有找到重复的完整短句，留下这一句。':absent(3)||'没有可核实的完整短句。');
+}
+const turns=ev.turns||[];
+if(longest){
+  put('turns',number(longest.count));$('turns').classList.toggle('compact',longest.count>=10000);
+  if(longest.topic&&!turns.length)put('longTopic',longest.topic);
+  put('longDetail',(!turns.length?'这场的原文不适合展示。':!ev.ordered?'同场摘录，无法核实先后。':'')+
+    (longest.tied>1?longest.tied+' 场发言数并列。':''));
+}else{
+  put('longHeadline',turns.length?'一场对话，一条发言':'没有可回放的多轮会话');put('turnUnit','');
+  put('longDetail',absent(4)||(!turns.length?'未找到能归到同一会话的多条发言。':''));
+}
+if(turns.length){
+  const same=ev.oneDay&&turns.every(t=>t.date===turns[0].date);
+  if(longest)put('longHeadline',(same?shortDate(turns[0].date)+' · ':'')+'一场对话里，你发了');
+  sequence('outline',turns,turns.map((x,i)=>(same?'':shortDate(x.date)+' · ')+(ev.ordered&&turns.length>1?
+    (i===0?'选段一':i===1?'选段二':'选段三'):'同场')+(x.excerpt?' · 摘句':'')));
+}
+const detail=ev.wonder?.[0], odd=detail?.text||data.curiosities[0];
+if(detail)put('wonderDate',label(detail,ev.request?'回看一次请求':data.curiosities.length?'换个角度想一想':'一次真实提问'));
+title('curious',odd?quoted(odd):'这页等一个问题',!odd);
+put('curiousDetail',odd?'':absent(5)||'没有找到适合原样展示的提问。');
+const pair=timeline?[timeline.first,timeline.last]:ev.other||[];
+const related=timeline || ev.mode==='ordered';
+const caption=timeline?(timeline.topic||'把两次问法放在一起'):
+  ({ordered:'同一场里的前后两句',same:'同一场里的两句',separate:'两则独立片段',single:'留下这一句'})[ev.mode];
+title('thread',caption||'没有可对照的片段',!pair.length);
+put('threadNote',timeline?(timeline.topic?'主题为归纳，下方是两次原话。':'按对象和诉求近似对照，下面是两次原话。'):
+  ({ordered:'没有可靠的跨日匹配，回到这一场。',same:'先后无法核实，并列回看。',separate:'未确认同一话题，分别回看。',single:'仅有一个可引用的片段。'})[ev.mode]||
+  absent(6)||'没有找到两条不同的安全原话。');
+document.querySelector('.timeline').hidden=!pair.length;
+document.querySelector('.curl').hidden=!related;
+for(const [i,id] of ['early','late'].entries()){
+  const x=pair[i];
+  $(id).hidden=!x;
+  if(!x)continue;
+  $(id).querySelector('span').textContent=(related?(i?'后来  /  ':'先前  /  '):'')+x.date.replaceAll('-','.')+(x.excerpt?' · 摘句':'');
+  $(id).querySelector('blockquote').textContent=quoted(x.text);
+}
+const periodWord=data.kind==='year'?'年度':'本期';
+const observation=ev.observation||{};
+if(p){
+  title('reveal',p.title);
+  node($('s8'),'span',p.title+'  /  彩蛋 '+p.celebrity).id='profileHint';
+  put('whyLine',p.signal+' · '+p.sessions+' 段会话，'+p.count+' 次');
+  put('caution','趣味联想。保存的海报不含这些原话。');
+}else if(observation.kind==='habit'){
+  const same=quote&&observation.body===quote.text;
+  title('reveal',same?'留意你在这几场里的说法':quoted(observation.body));
+  put('whyLine',(same&&route.includes(3)?'第 '+(route.indexOf(3)+1)+' 页那句口头禅，':'')+observation.days+' 天，'+observation.sessions+' 段会话里，你说了 '+observation.count+' 次。'+
+    (observation.lines.length?'那几场里你还说过这些话。':''));
+  put('caution','记下这个习惯，'+periodWord+'人格暂不判定。');
+}else if(observation.kind==='scene'){
+  title('reveal',quoted(observation.lines[0].text));
+  put('whyLine',shortDate(observation.lines[0].date)+' · 同一场里的两句原话');
+  put('caution','这一场值得留存，跨场证据还不足以判断'+periodWord+'人格。');
+}else{
+  const line=observation.lines?.[0];
+  title('reveal',line?quoted(line.text):'暂不判定',!line);
+  if(line)put('whyLine',label(line,'这一次，你这样说'));
+  put('caution',absent(7)||'跨会话的证据还不够，'+periodWord+'人格暂不判定。');
+}
+if(observation.kind==='scene')sequence('examples',observation.lines.slice(1),['紧接着，你又说']);
+else if(observation.kind!=='single'){
+  const distinct=(observation.lines||[]).filter(x=>!(condensed&&quote&&x.text===quote.text));
+  sequence('examples',distinct);
+}
+$('posterBox').hidden=$('save').hidden=!p;
+document.querySelector('.final').classList.toggle('has-poster',!!p);
+
+// Illustrations are drawn only from counters and time buckets.
+const svg=(parent,tag,attrs,text)=>{
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,value] of Object.entries(attrs)) el.setAttribute(k,String(value));
+  if(text!==undefined) el.textContent=text;
+  parent.append(el);return el;
+};
+const TAU=Math.PI*2;
+const polar=(angle,r)=>[250+Math.sin(angle)*r,250-Math.cos(angle)*r];
+const sparkle=(parent,x,y,size,fill)=>{
+  const g=svg(parent,'g',{transform:'translate('+x+' '+y+') scale('+size/48+')'});
+  svg(g,'path',{class:'shine',fill,d:'M0 -28Q3 -3 22 0 3 3 0 28 -3 3 -22 0 -3 -3 0 -28Z'});
+};
+const sun=$('sun'), palette=['#304beb','#ff7043','#29a984','#ffbe18','#9264e5'];
+const visible = sources.length<=5 ? sources : [...sources.slice(0,4),{name:'其他',count:sources.slice(4).reduce((n,s)=>n+s.count,0)}];
+let all=0;
+const stops=visible.map((row,i)=>{
+  const li=node($('legend'),'li','');
+  node(li,'i','').style.backgroundColor=palette[i];
+  li.append(row.name);node(li,'b',number(row.count));
+  all+=row.count;return all/v.inputs;
+});
+const rays=112;
+for(let i=0;i<rays;i++){
+  const a=TAU*i/rays;
+  const color=v.inputs?palette[stops.findIndex(t=>t>i/rays)]:'#dad8cb';
+  const g=svg(sun,'g',{transform:'rotate('+360*i/rays+' 250 250)'});
+  const length=99+19*Math.sin(6*a+.2)+7*Math.sin(3*a);
+  const r=svg(g,'rect',{class:'sprout',x:246.1,y:146-length,width:7.8,height:length,rx:4,fill:color});
+  r.style.animationDelay=i*3+'ms';
+}
+const smile=svg(sun,'g',{class:'float',fill:'#191919'});
+svg(smile,'circle',{cx:250,cy:250,r:92,fill:'#ffda45',stroke:'#191919','stroke-width':5});
+const face=svg(smile,'g',{transform:'rotate(-10 250 250)'});
+const eyes=svg(face,'g',{class:'eyes'});
+for(const x of [223,277])svg(eyes,'ellipse',{cx:x,cy:233,rx:8,ry:20});
+svg(face,'path',{d:'M203 271Q250 329 297 271m-102 5 14-12m82 0 14 12',stroke:'#191919',fill:'none','stroke-width':6,'stroke-linecap':'round'});
+for(const [x,y,s] of [[47,86,60],[443,414,47],[452,62,32],[79,433,24]])sparkle(sun,x,y,s,'#141414');
+
+const dial=$('dial'),peak=Math.max(...data.hours,1);
+svg(dial,'circle',{cx:250,cy:250,r:204,fill:'#211e50',stroke:'#615986','stroke-width':1});
+for(let i=0;i<96;i++){
+  const h=i/4, a=TAU*h/24;
+  const [x1,y1]=polar(a,205),[x2,y2]=polar(a,i%4?211:221);
+  svg(dial,'line',{x1,y1,x2,y2,stroke:i%4?'#78729d':'#d7cdf9','stroke-width':i%4?1.5:3});
+  if(i%4)continue;
+  const bar=svg(dial,'g',{transform:'rotate('+h*15+' 250 250)'});
+  const size=5+48*data.hours[h]/peak;
+  const ray=svg(bar,'rect',{class:'sprout',x:244,y:56,width:12,height:size,rx:6,fill:'#aa99ef'});
+  ray.style.animationDelay=h*20+'ms';
+  if(!(h%6)){
+    const [x,y]=polar(a,238);
+    svg(dial,'text',{x,y:y+7,'text-anchor':'middle',fill:'#ded7ff','font-size':21,'font-weight':600},String(h).padStart(2,'0'));
+  }
+}
+const moon=svg(dial,'g',{class:'float'});
+svg(moon,'path',{d:'M284 144A112 112 0 1 0 361 280A104 104 0 0 1 284 144Z',fill:'#fff19a'});
+svg(moon,'path',{d:'M167 270q11 16 24 0m21 23q12 15 24 0m-54 3q2 10 11 9',fill:'none',stroke:'#231f40','stroke-width':5,'stroke-linecap':'round'});
+for(const [x,y,s] of [[312,208,57],[258,245,24],[357,161,24],[161,137,20],[346,232,15],[230,130,14]])sparkle(dial,x,y,s,'#fffefa');
+if(night){
+  const [h,m,s]=night.time.split(':').map(Number), a=TAU*(h+m/60+s/3600)/24;
+  const hand=svg(dial,'g',{id:'hand'});
+  const [x1,y1]=polar(a,128),[x2,y2]=polar(a,215);
+  svg(hand,'line',{x1,y1,x2,y2,stroke:'#ffe56b','stroke-width':5,'stroke-linecap':'round'});
+  svg(hand,'circle',{cx:x2,cy:y2,r:11,fill:'#ffe56b',stroke:'#17163c','stroke-width':4});
+}
+const echo=$('echo'),repeats=quote?.count||0;
+for(let i=0;i<35;i++){
+  const size=46+Math.abs(Math.cos(i*.27+repeats))*(125+120*Math.sin(i*.093));
+  const bar=svg($('waves'),'rect',{class:'wave',x:6+i*14,y:217-size/2,width:8,height:size,rx:4,fill:'#899cff'});
+  bar.style.animationDelay=(-i*.087)+'s';
+}
+for(const [x,y,s] of [[68,88,44],[253,349,60],[451,340,28],[226,56,27]])sparkle(echo,x,y,s,'#fffae4');
+for(let i=0;i<5;i++)svg($('typeLines'),'path',{d:'M161 '+(80+20*i)+'h'+(longest?98+((longest.count*11+i*39)%96):86),stroke:i===4?'#fe683d':'#322425'});
+for(let i=0;i<2;i++)for(let k=0;k<9;k++)svg($('keys'),'circle',{cx:100+k*37+i*6,cy:279+i*37,r:14});
+for(const [x,y,s] of [[57,125,58],[394,73,42],[453,311,60],[210,392,42],[45,204,21]])sparkle($('orbits'),x,y,s,'#16382c');
+
+// Only catalog fields cross the poster boundary. The downloadable canvas is also the preview.
+const colors=[
+  ['#fbe452','#211d2e','#ff6044'],['#ff703e','#1c1230','#ffdf65'],
+  ['#c8e8fb','#142756','#2860ea'],['#ffb7d9','#441547','#ff5d35'],
+  ['#164835','#fff4c2','#a0ec85'],['#522abb','#fff9e9','#fc9569'],
+  ['#f8e2a6','#283229','#ef694a'],['#19325c','#f7f0dc','#98caff'],
+  ['#cdf672','#202323','#3272fa'],['#17163c','#fff9e9','#c7b1ff'],
+  ['#87ded7','#0b352e','#ff5b34'],['#ffcbcc','#421630','#ef4936']
+];
+function paintPoster({index,title,celebrity,partner,joke}){
+  const el=$('poster'),ctx=el.getContext('2d');
+  const [bg,ink,accent]=colors[index];
+  const font=(size,weight)=>weight+' '+size+'px "Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif';
+  const text=(value,x,y,size,weight=700,align='center',color=ink)=>{
+    ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.font=font(size,weight);
+    ctx.fillText(value,x,y,932);
+  };
+  const stroke=(col,width)=>{ctx.lineWidth=width;ctx.strokeStyle=col;ctx.stroke();};
+  const fill=col=>{ctx.fillStyle=col;ctx.fill()};
+  const ellipse=(x,y,rx,ry,color,edge,width=6,rot=0)=>{
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,rot,0,TAU);if(color)fill(color);if(edge)stroke(edge,width);
+  };
+  const line=(x,y,a,b,c=ink,w=3)=>{
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);stroke(c,w);
+  };
+  const star=(x,y,inner,outer,n,color,rot=0)=>{
+    ctx.beginPath();
+    for(let i=0;i<2*n;i++){
+      const angle=rot+i*Math.PI/n, r=i%2?inner:outer;
+      ctx.lineTo(x+Math.cos(angle)*r,y+Math.sin(angle)*r);
+    }
+    ctx.closePath();fill(color);
+  };
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1440);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  star(94,92,17,33,9,ink);
+  text('WrapMe',143,96,50,800,'left');text('AI 眼里的你',1010,94,32,600,'right');
+  line(72,154,1008,154);
+  text(periodWord+'人格',540,222,37,600);
+  text(title,540,360,title.length>4?151:173,900);
+  ctx.save();ctx.translate(540,665);
+  const yellow='#fff296';
+  for(const [x,y,r] of [[-373,22,39],[380,-75,48],[-307,-117,20],[327,98,24]])star(x,y,r*.24,r,4,ink);
+  switch(index){
+    case 0:
+      for(let i=0;i<14;i++){
+        ctx.save();ctx.rotate(TAU*i/14);ctx.fillStyle=i%2?accent:ink;
+        ctx.fillRect(-24,38,48,143);ctx.restore();
+      }
+      ellipse(0,0,99,99,bg,ink);star(0,0,39,78,5,ink,-Math.PI/2);break;
+    case 1:
+      ellipse(0,0,146,146,accent,ink,9);
+      ellipse(-47,-40,41,23,ink,null,0,-.5);ellipse(38,59,30,16,ink);
+      ellipse(0,0,305,49,null,ink,14,-.35);ellipse(238,-114,17,17,ink);break;
+    case 2:
+      for(let i=0;i<3;i++)ellipse(0,0,193,65,null,ink,8,i*Math.PI/3);
+      ellipse(0,0,43,43,accent,ink,5);ellipse(178,24,16,16,accent);
+      ellipse(-140,128,19,19,accent);break;
+    case 3:
+      for(let i=0;i<10;i++){ctx.rotate(TAU/10);ellipse(0,-91,60,94,accent,ink,6);}
+      ellipse(0,0,65,65,yellow,ink,7);star(0,0,17,48,4,ink);break;
+    case 4:
+      line(36,23,189,157,ink,56);ellipse(-44,-27,138,138,accent,ink,18);
+      ellipse(-44,-27,93,52,bg,ink,6);ellipse(-44,-27,45,45,ink);ellipse(-32,-43,11,11,bg);break;
+    case 5:
+      for(let i=0;i<2;i++){
+        ctx.save();ctx.translate(i?92:-97,i?38:-38);ctx.rotate(i?.14:-.14);
+        ellipse(0,0,146,113,i?bg:accent,ink,7);
+        star(i?74:-74,97,18,47,3,ink,Math.PI/2);
+        text(i?'!':'?',0,7,141,900);ctx.restore();
+      }break;
+    case 6:
+      for(let i=0;i<11;i++){
+        ctx.save();ctx.translate(0,119);ctx.rotate((i-5)*.26);
+        ctx.fillStyle=i%2?ink:accent;ctx.fillRect(-25,-242,50,244);ctx.restore();
+      }
+      star(0,-68,44,96,8,bg);ellipse(0,115,36,36,bg,ink);break;
+    case 7:
+      for(let i=0;i<3;i++){
+        const x=-132+i*132,y=i===1?-82:0;
+        line(x,132,x,y,ink,16);star(x,y-31,46,92,3,i===1?accent:ink,-Math.PI/2);
+      }break;
+    case 8:
+      for(let i=0;i<2;i++){
+        const x=i?134:-84,y=i?56:-27;
+        star(x,y,i?77:112,i?105:149,14,i?accent:ink);ellipse(x,y,i?32:58,i?32:58,bg);
+      }break;
+    case 9:
+      ellipse(0,0,164,164,accent);ellipse(67,-53,146,146,bg);
+      star(111,-13,22,96,4,ink);star(35,-109,10,42,4,ink);break;
+    case 10:
+      ellipse(0,0,147,147,null,ink,7);ellipse(0,0,178,178,null,ink,2);
+      star(0,0,42,173,4,ink);star(0,0,36,194,4,accent,.72);
+      ellipse(0,0,20,20,bg,ink,5);break;
+    case 11:
+      for(let i=0;i<8;i++){
+        ctx.save();ctx.rotate(i*.14-.52);const s=110-i*8;
+        ctx.fillStyle=i%2?bg:accent;ctx.fillRect(-s*1.55,-s,s*3.1,s*2);
+        ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.strokeRect(-s*1.55,-s,s*3.1,s*2);ctx.restore();
+      }
+      star(0,0,16,51,4,ink);break;
+  }
+  ctx.restore();
+  line(72,907,1008,907);
+  text('你的'+periodWord+'名人彩蛋',76,989,36,600,'left');text(celebrity,1004,990,71,850,'right');
+  line(72,1060,1008,1060);
+  text('AI 旁白  /  趣味联想',76,1118,31,650,'left');
+  ctx.font=font(47,700);
+  // Break at a natural pause, keeping Latin words intact and balancing the two lines.
+  let lines=[joke], best=Infinity;
+  if(ctx.measureText(joke).width>880){
+    for(let i=1;i<joke.length;i++){
+      if(!'，。！？'.includes(joke[i-1])||joke[i]==='”')continue;
+      const pair=[joke.slice(0,i),joke.slice(i)];
+      const width=Math.max(...pair.map(s=>ctx.measureText(s).width));
+      if(width<best){lines=pair;best=width;}
+    }
+  }
+  lines.forEach((s,i)=>text(s,76,(lines.length===1?1223:1193)+i*62,47,700,'left'));
+  ctx.fillStyle=ink;ctx.fillRect(0,1325,1080,115);
+  text('你的 AI 搭档',76,1384,34,600,'left',bg);text(partner,1004,1384,43,700,'right',bg);
+  el.setAttribute('aria-label',[periodWord+'人格',title,periodWord+'名人彩蛋',celebrity,'AI 趣味旁白',joke,'AI 搭档',partner].join('，'));
+}
+if(p)paintPoster(p);
+
+const methods=[
+  '只数本人输入，按来源去重。环形图按来源比例取整，精确次数列在下方。会话需要可核对的标识，活跃日按日历统计。',
+  '按本人的提问和请求归组。已知问法按对象与动作匹配，其他问法比较完整原句，或同时核对对象和动作、障碍或期望结果。共用名称不能单独计票。至少两场才排名，先比会话数，再比发言数。近似归组可能误分或遗漏。',
+  '时间先按真实日期筛选。把早上 06:00 到次日 05:59:59 视作一天的作息，按时分秒及小数比较，相同则取较近一次。表盘从午夜顺时针走一圈，长条表示每小时发言量。'+(night?'所选时刻为 '+night.time+'。':''),
+  '只比较不超过 40 个字符的安全完整短消息，统一空白和句末标点。至少出现两次，频次相同取先出现的一组。展示实际出现最多的原文版本，未将同义句当作原话。',
+  '按每场本人的发言条数排序，并列时优先有更多未展示具体片段的一场，再取先出现的一场。选段均来自该场，可能省略中间内容。条数不代表用时或争论程度。',
+  '优先选带假想的安全原问，找不到时回看一次提问或请求。无法据此判断稀有度。',
+  '优先找相近问法在不同日期的两句原话。无法确认时展示同场或彼此独立的片段，不据此推测经过或结果。',
+  '依据可见记录做的趣味归纳。每种行为至少需要三次发言，横跨两段会话、两个日期。按会话数、日期数、发言数排序，完全并列时按固定顺序选取。名人仅为联想，旁白由 AI 创作。'
+];
+const notes=$('notes');
+if(!route.includes(7)){
+  // Keep the same invitation available via the notes even on a one-sheet report.
+  const actions=node(notes,'div','');
+  actions.className='actions';
+  actions.append($('copyPrompt'),$('feedback'));
+}
+let current=0, raf=0;
+function explain(mode='stats'){
+  $('instruction').hidden=mode!=='copy';
+  $('posterPreview').hidden=mode!=='image';
+  $('sourceList').replaceChildren(); $('tags').replaceChildren();
+  const why=current===7 && p;
+  put('methodTitle',mode==='copy'?'复制生成指令':mode==='image'?'保存海报':why?'为什么这么说':'统计说明');
+  put('scope','');put('coverage','');
+  if(mode!=='stats'){
+    put('method',mode==='copy'?'当前查看器不允许自动复制，请复制下方文字。':'长按或右键下方图片即可保存。');
+  }else{
+    let reason=methods[current];
+    if(why){
+      reason=p.reading+' '+p.sessions+' 段会话中，有 '+p.count+' 条发言符合「'+p.signal+'」的规则，分布在 '+p.days+(p.index===9?' 个夜晚。':' 天。')+
+        (p.domains?'涉及 '+p.domains+' 个领域。':'')+(p.secondary?'副人格为「'+p.secondary+'」。':'')+(p.tied>1?p.tied+' 种行为证据并列。':'')+reason;
+      for(const tag of [p.signal,p.repeated?'有 '+p.repeated+' 场反复提及':'每场提及一次',p.brief*2>=p.count?p.brief+' 条在 20 字内':(p.count-p.brief)+' 条超过 20 字'])node($('tags'),'span',tag);
+    }
+    if(current===1&&ev.members?.length){
+      reason+=' 下列编号按本期可核对的本人输入和会话首次出现顺序排列，均从 1 起算。';
+      let start=0;
+      const showMembers=()=>{
+        $('sourceList').replaceChildren();
+        for(const m of ev.members.slice(start,start+20))
+          node($('sourceList'),'li',m.date+' · 会话 '+m.scene+' · 第 '+m.entry+' 条');
+        if(ev.members.length>20){
+          const more=node($('sourceList'),'button',start+20<ev.members.length?'下一组编号':'回到第一组');
+          more.onclick=()=>{start=(start+20<ev.members.length?start+20:0);showMembers();notes.scrollTop=0;};
+        }
+      };
+      showMembers();
+    }
+    put('method',reason);
+    put('scope',range+' · '+meta.timezone);
+    put('coverage',(ev.available!==undefined?'本期 '+v.inputs+' 条，能核对原记录 '+data.live+' 条，适合短引的 '+ev.available+' 条，有时分的 '+exact+' 条。':'')+meta.coverageText+(v.unknownSession?'有 '+v.unknownSession+' 条输入无法归属到具体会话。':''));
+    if(!current) for(const s of sources)node($('sourceList'),'li',s.name+' · '+number(s.count)+' 条');
+  }
+  if(!notes.open){if(typeof notes.showModal==='function')notes.showModal();else notes.setAttribute('open','');}
+  if(mode==='copy') $('instruction').select();
+}
+function closeNotes(){ if(typeof notes.close==='function')notes.close();else notes.removeAttribute('open'); }
+$('why').onclick=()=>explain();
+$('dismiss').onclick=closeNotes;
+notes.addEventListener('click',e=>{if(e.target!==notes)return;
+  const r=notes.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeNotes();
+});
+$('save').onclick=()=>{
+  if(!p)return;
+  const canvas=$('poster'), a=document.createElement('a');
+  const url=canvas.toDataURL('image/png');
+  $('posterPreview').src=url;
+  if('download' in a){
+    a.href=url; a.download='WrapMe-'+meta.periodKey+'.png';
+    document.body.append(a);a.click();a.remove();
+  }
+  explain('image');
+};
+$('copyPrompt').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('instruction').value);
+    put('feedback','已复制生成指令。');
+  }catch{explain('copy');}
+};
+
+function countUp(el,n){
+  const start=performance.now();
+  const target=$(el);
+  cancelAnimationFrame(raf);
+  const step=now=>{
+    const t=motion.matches ? 1 : Math.min(1,Math.max(0,(now-start)/780));
+    target.textContent=number(Math.round(n*(1-(1-t)**3)));
+    if(t<1)raf=requestAnimationFrame(step);
+  };
+  step(start);
+}
+function fit(){
+  const page=slides[current];
+  page.classList.remove('tight','compact-reading');
+  for(const level of ['tight','compact-reading']){
+    if(page.scrollHeight>page.clientHeight+1) page.classList.add(level);
+  }
+}
+addEventListener('resize',fit);
+function go(index){
+  const pos=route.indexOf(index);
+  if(pos<0||notes.open)return;
+  cancelAnimationFrame(raf);
+  current=index;
+  document.body.dataset.slide=index;
+  slides.forEach((el,i)=>{
+    el.classList.toggle('before',i<index);
+    el.classList.toggle('current',i===index);
+    el.toggleAttribute('inert',i!==index);el.setAttribute('aria-hidden',i===index?'false':'true');
+    chips[i].setAttribute('aria-current',i===index?'page':'false');
+  });
+  slides[index].scrollTop=0;
+  const last=pos===route.length-1;
+  put('pageNumber',String(pos+1));put('nextText',last?'从头看':'下一页');
+  $('arrow').setAttribute('d',last?'M3 10A9 9 0 1 1 5 18M3 3v7h7':'M3 12h18m-8-8 8 8-8 8');
+  $('previous').disabled=index===0;
+  put('whyLabel',last && p?'为什么这么说':'统计说明');put('feedback','');
+  fit();
+  if(!index && v.inputs)countUp('total',v.inputs);
+  if(index===1 && q)countUp('chatNum',q.sessions);
+  if(index===4 && longest)countUp('turns',longest.count);
+}
+const turn=delta=>go(route[route.indexOf(current)+delta]);
+$('next').onclick=()=>go(route[(route.indexOf(current)+1)%route.length]);
+$('previous').onclick=()=>turn(-1);
+chips.forEach((button,i)=>button.onclick=()=>go(i));
+document.addEventListener('keydown',e=>{
+  if(notes.open||e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,textarea'))return;
+  if(['ArrowRight','PageDown','ArrowLeft','PageUp','Home','End'].includes(e.key)){
+    e.preventDefault();
+    if(e.key==='Home')go(0);
+    else if(e.key==='End')go(route[route.length-1]);
+    else turn(['ArrowRight','PageDown'].includes(e.key)?1:-1);
+  }
+});
+let down=null;
+const deck=$('deck');
+deck.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+  down={x:e.clientX,y:e.clientY,id:e.pointerId};
+});
+addEventListener('pointercancel',()=>{down=null});
+addEventListener('pointerup',e=>{
+  if(!down || e.pointerId!==down.id)return;
+  const dx=e.clientX-down.x,dy=e.clientY-down.y;down=null;
+  if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.4)turn(dx<0?1:-1);
+});
+let wheelTime=-Infinity;
+deck.addEventListener('wheel',e=>{
+  const slide=slides[current];
+  if(notes.open||e.ctrlKey||e.metaKey)return;
+  const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+  if(slide.scrollHeight>slide.clientHeight+2 && Math.abs(e.deltaY)>Math.abs(e.deltaX))return;
+  if(Math.abs(delta)*(e.deltaMode?30:1)<25 || performance.now()-wheelTime<660)return;
+  wheelTime=performance.now();turn(Math.sign(delta));
+},{passive:true});
+go(0);
+</script>
+</body>
+</html>

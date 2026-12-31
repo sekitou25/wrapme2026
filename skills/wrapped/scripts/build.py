@@ -13,8 +13,9 @@ import sys
 import webbrowser
 
 from context import NAMES
-from insights import QUESTIONS, quote_key, question_for, curiosity
-from personality import PROFILES, TITLE
+from insights import QUESTIONS, quote_key, question_for, curiosity, public_line
+from topics import aligned, intent
+from personality import MAKING, PROFILES, TITLE
 from support import (MONTHS, Invalid, atomic, decode, local_path, private_things, read_json,
                      read_bytes, state_dir, CONTROL)
 
@@ -22,7 +23,14 @@ TEMPLATE = Path(__file__).resolve().parent.parent/'assets/template.html'
 BLOCK = re.compile(r'(<script type="application/json" id="wrap-data">)(.*?)(</script>)', re.S)
 SAMPLE = TEMPLATE.parents[3]/'examples/wrapped-demo.html'
 # All free text is explicit. No raw conversations, runner state, previous plans or path fields.
+POINT = dict(date=str,text=str,excerpt=bool)
+MEMBERS = [dict(entry=int,scene=int,date=str)]
+EVIDENCE = dict(route=[int],members=MEMBERS,available=int, limited=bool, peak=str, peakCount=int,
+                busy=[POINT],ask=[POINT],night=[POINT],speech=[POINT],adjacent=[POINT],relation=str,
+                turns=[POINT],oneDay=bool,ordered=bool,wonder=[POINT],request=bool,other=[POINT],mode=str,
+                observation=dict(kind=str,body=str,count=int,sessions=int,days=int,lines=[POINT]))
 SCHEMA = dict(
+    diagnostic=dict(code=str,files=int,read=int,valid=int,undated=int),evidence=EVIDENCE,
     kind=str, label=str, year='year', source=str, toDate=bool,
     sources=[dict(name=str,count=int)],
     reportMeta=dict(version=int, periodKey=str, state=str, start=str, end=str, cutoff=str,
@@ -55,12 +63,14 @@ def project(value, rule, warnings, path='data'):
     if isinstance(rule, dict) and isinstance(value, dict):
         if set(value)-set(rule):
             warnings.add('unknown fields omitted')
-        optional = {'question','latest','quote','conversation','timeline','portrait'} if rule is SCHEMA else set()
+        optional = {'question','latest','quote','conversation','timeline','portrait','evidence','diagnostic'} if rule is SCHEMA else set()
+        if rule is EVIDENCE:
+            optional = {'members','route'}  # v3 reports made before adaptive navigation
         if set(rule)-set(value)-optional:
             raise Invalid('missing_field_'+path)
         return {k: project(v, rule[k], warnings, path+'.'+k) for k, v in value.items()
                 if k in rule and not (k in optional and v is None)}
-    if isinstance(rule, list) and isinstance(value, list) and len(value) <= 100:
+    if isinstance(rule, list) and isinstance(value, list) and len(value) <= (250000 if rule is MEMBERS else 100):
         return [project(item, rule[0], warnings, path+'[]') for item in value]
     if rule == 'year' and type(value) in (str, int):
         rule = str if isinstance(value, str) else int
@@ -96,12 +106,122 @@ def slug(d):
     raise Invalid('invalid_period_label')
 
 
+def validate_evidence(d,start,end):
+    """Only selected short excerpts, typed relationships and countable facts can reach the UI."""
+    ev,diag=d.get('evidence'),d.get('diagnostic')
+    if d['reportMeta']['version']==2:
+        if ev or diag:
+            raise Invalid('unexpected_evidence')
+        return
+    if not ev or not diag:
+        raise Invalid('missing_evidence')
+    live,total = d['live'],d['overview']['inputs']
+    def valid_day(date):
+        try:
+            day = dt.date.fromisoformat(date)
+            return end and start<=day<=end and date==day.isoformat()
+        except ValueError:
+            return False
+    if (ev['available']>live or bool(total)!=bool(ev['peak']) or total and not valid_day(ev['peak'])
+            or not int(bool(total))<=ev['peakCount']<=total
+            or diag['code'] not in {'visible','protected','history','permission','session','undated',
+                                    'partial_day','period','role','io','format','scope','absent'}
+            or diag['read']>diag['files'] or bool(ev['available'])!=(diag['code']=='visible')
+            or (total>0 and live==0)!=(diag['code']=='history')
+            or (live>0 and not ev['available'])!=(diag['code']=='protected')):
+        raise Invalid('invalid_evidence_summary')
+    observation = ev['observation']
+    for key in ('busy','ask','night','speech','adjacent','turns','wonder','other','lines'):
+        lines = observation[key] if key=='lines' else ev[key]
+        if len(lines)>min(ev['available'],{'turns':3,'lines':2,'other':2}.get(key,1)):
+            raise Invalid('invalid_excerpt_count')
+        if any(not valid_day(x['date']) or not public_line(x['text']) for x in lines):
+            raise Invalid('unsafe_excerpt')
+    def match(key,day):
+        return not ev[key] or ev[key][0]['date']==day
+    if not match('busy',ev['peak']) or not match('night',d.get('latest',{}).get('date')):
+        raise Invalid('wrong_excerpt_day')
+    q,quote,portrait = d.get('question'),d.get('quote'),d.get('portrait')
+    ask = ev['ask']
+    if 'route' in ev:
+        route=ev['route']
+        if (not route or route[0]!=0 or route!=sorted(set(route)) or route[-1]>7
+                or not ev['available'] and route!=[0] or portrait and 7 not in route):
+            raise Invalid('invalid_route')
+    if 'members' in ev:
+        rows=ev['members']
+        prev=0
+        day=''
+        scenes=set()
+        if (len(rows)!=(q['mentions'] if q else 0) or len(rows)>ev['available']
+                or (q and (not ask or not any(row['date']==ask[0]['date'] for row in rows)))):
+            raise Invalid('invalid_member_count')
+        for row in rows:
+            if (not prev<row['entry']<=live or not 1<=row['scene']<=min(row['entry'],d['overview']['sessions'])
+                    or not valid_day(row['date']) or row['date']<day):
+                raise Invalid('invalid_member')
+            prev,day=row['entry'],row['date']
+            scenes.add(row['scene'])
+        if q and len(scenes)!=q['sessions']:
+            raise Invalid('invalid_scene_count')
+    if q:
+        if (not ask or ask[0]['excerpt'] or
+                (q['text']!=question_for(ask[0]['text'])
+                 and (q['text']!=ask[0]['text'] or not intent(q['text'])))):
+            raise Invalid('invalid_question_witness')
+    elif ask and not intent(ask[0]['text']):
+        raise Invalid('invalid_example_question')
+    if (q and q['mentions']>ev['available'] or quote and quote['count']>ev['available']
+            or d.get('timeline') and ev['available']<2):
+        raise Invalid('inconsistent_evidence_counts')
+    if quote and (not ev['speech'] or ev['speech'][0]['text']!=quote['text'] or ev['speech'][0]['excerpt']):
+        raise Invalid('invalid_quote_witness')
+    if not quote and ev['speech'] and (not quote_key(ev['speech'][0]['text']) or ev['speech'][0]['excerpt']):
+        raise Invalid('invalid_single_quote')
+    if ev['relation'] not in ('','before','after','same') or bool(ev['relation'])!=bool(ev['adjacent']):
+        raise Invalid('invalid_adjacency')
+    if ev['adjacent']:
+        if not quote or ev['available']<2:
+            raise Invalid('unpaired_context')
+        a,b=ev['speech'][0]['date'],ev['adjacent'][0]['date']
+        if (a>b and ev['relation']!='before') or (a<b and ev['relation']!='after'):
+            raise Invalid('invalid_context_order')
+    if (len(ev['turns'])>d.get('conversation',{}).get('count',1)
+            or ev['oneDay'] and len({x['date'] for x in ev['turns']})>1):
+        raise Invalid('invalid_turns')
+    if (ev['wonder'] and not intent(ev['wonder'][0]['text'])
+            or ev['request']!=bool(ev['wonder'] and intent(ev['wonder'][0]['text'])=='request')):
+        raise Invalid('invalid_question_example')
+    if d['curiosities'] and (not ev['wonder'] or [ev['wonder'][0]['text']]!=d['curiosities']):
+        raise Invalid('invalid_curiosity_witness')
+    if (len(ev['other'])!={'':0,'ordered':2,'same':2,'separate':2,'single':1}.get(ev['mode'])
+            or ev['other'] and d.get('timeline')):
+        raise Invalid('invalid_comparison')
+    for lines in (ev['other'],ev['turns'],observation['lines']):
+        dates=[x['date'] for x in lines]
+        if dates!=sorted(dates) or len({x['text'] for x in lines})!=len(lines):
+            raise Invalid('invalid_sequence')
+    kind = observation['kind']
+    if kind not in ('habit','single','scene','profile','') or bool(portrait)!=(kind=='profile'):
+        raise Invalid('invalid_observation')
+    if kind=='habit':
+        if (not public_line(observation['body']) or not quote_key(observation['body'])
+                or not 2<=observation['sessions']<=min(observation['count'],d['overview']['sessions'])
+                or not 2<=observation['days']<=min(observation['count'],d['overview']['activeDays'])
+                or observation['count']>ev['available'] or not quote):
+            raise Invalid('invalid_habit')
+    elif (observation['body'] or observation['count'] or observation['sessions'] or observation['days']
+          or kind=='scene' and (len(observation['lines'])!=2 or len({x['date'] for x in observation['lines']})!=1)
+          or kind=='single' and len(observation['lines'])!=1 or not kind and observation['lines']):
+        raise Invalid('invalid_observation_fields')
+
+
 def validate(data):
     warnings = set()
     d = project(data, SCHEMA, warnings)
     key = slug(d)
     meta, stats = d['reportMeta'], d['overview']
-    if (meta['version'] != 2 or meta['periodKey'] != key or d['source'] not in ('personal','sample')
+    if (meta['version'] not in (2,3) or meta['periodKey'] != key or d['source'] not in ('personal','sample')
             or meta['state'] not in ('ok','partial','empty') or not meta['timezone']):
         raise Invalid('invalid_report_metadata')
     try:
@@ -133,7 +253,8 @@ def validate(data):
         if (not start<=instant.date()<=end or not 1<=latest['tied']<=hours[instant.hour]
                 or instant.strftime('%H:%M:%S') != latest['time']):
             raise Invalid('invalid_latest')
-    if q and (q['text'] not in QUESTIONS or not 2<=q['sessions']<=stats['sessions']
+    validate_evidence(d,start,end)
+    if q and (meta['version']==2 and q['text'] not in QUESTIONS or not 2<=q['sessions']<=stats['sessions']
               or not q['sessions']<=q['mentions']<=live or not 1<=q['tied']<=live//q['sessions']):
         raise Invalid('invalid_question')
     if quote and (not quote_key(quote['text']) or not 2<=quote['count']<=live
@@ -154,13 +275,17 @@ def validate(data):
             valid = live>=2 and start<=dt.date.fromisoformat(a['date'])<dt.date.fromisoformat(b['date'])<=end
         except (ValueError,TypeError):
             valid = False
-        if (not valid or line['topic'] not in QUESTIONS or quote_key(a['text'],56)==quote_key(b['text'],56)
-                or any(not quote_key(x['text'],56) or question_for(x['text'])!=line['topic'] for x in (a,b))):
+        linked = (line['topic'] in QUESTIONS and all(question_for(x['text'])==line['topic'] for x in (a,b)))
+        if meta['version']==3 and not line['topic']:
+            linked = aligned(a['text'],b['text'])
+        if (not valid or not linked or quote_key(a['text'],56)==quote_key(b['text'],56)
+                or any(not public_line(x['text']) for x in (a,b))):
             raise Invalid('invalid_timeline')
     portrait = d.get('portrait')
     if portrait:
         i = portrait['index']
-        if (i>=len(PROFILES) or tuple(portrait[k] for k in ('title','celebrity','partner','joke','signal','reading'))!=PROFILES[i]
+        details=tuple(portrait[k] for k in ('title','celebrity','partner','joke','signal','reading'))
+        if (i>=len(PROFILES) or (details!=PROFILES[i] and not (i==8 and details==PROFILES[8][:-2]+MAKING))
                 or not 2<=portrait['sessions']<=min(stats['sessions'],portrait['count'])
                 or not 2<=portrait['days']<=portrait['count'] or not 3<=portrait['count']<=live
                 or portrait['brief']>portrait['count']
