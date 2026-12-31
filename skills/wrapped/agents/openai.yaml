@@ -1,0 +1,4 @@
+interface:
+  display_name: "/wrapped"
+  short_description: "从已获准的本地 AI 记录生成离线月度或年度回顾。"
+  default_prompt: "Use $wrapped to create my offline report in one pass from approved local records. Label inferred goals, omit unsupported claims and deliver the local HTML directly."
