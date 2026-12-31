@@ -23,8 +23,9 @@ PERIOD = ['--period','2026-12','--timezone','Asia/Shanghai']
 
 @contextlib.contextmanager
 def isolated():
-    with tempfile.TemporaryDirectory(dir=ROOT, prefix='.wrapped-test-') as root:
-        work = Path(root)
+    with tempfile.TemporaryDirectory(prefix='.wrapped-test-') as root:
+        work = Path(root).resolve()
+        assert ROOT not in work.parents
         home = work/'home'
         home.mkdir()
         env = dict(HOME=str(home), XDG_CONFIG_HOME=str(home/'.config'), XDG_DATA_HOME=str(home/'.local/share'),

@@ -6,7 +6,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 work = Path(os.environ['HOME']).parent.resolve()
-assert work.parent == root and work.name.startswith('.wrapped-test-')
+assert root not in (work, *work.parents) and work.name.startswith('.wrapped-test-')
 scripts = root/'skills/wrapped/scripts'
 
 

@@ -101,16 +101,16 @@ class Snapshots(Case):
         self.assertIn('snapshot_group_changed',d['notes'])
         self.assertEqual(self.stats()['totals']['prompts_you_typed'],6)
 
-    def test_previous_user_plan_and_unknown(self):
-        old=self.put('.claude/projects/a/a.jsonl',[cc(t=T.replace('12-01','11-01'))])
-        put(self.state/'config.md','Goal 2026-12: 整理文稿')
-        self.report('--period','2026-11')
-        put(old,[cc()])
-        self.assertTrue(self.stats('--detect')['saved_plans'])
+    def test_previous_plan_ignored_and_never_overwritten(self):
+        self.put('.claude/projects/a/a.jsonl',[cc()])
+        old = put(self.state/'history/2026-11.json',dict(plan=dict(nextLabel='2026-12',text='过去的目标')))
+        original = old.read_bytes()
         self.report()
-        d=read_json(self.state/'history/2026-12.json')
-        self.assertEqual(d['unfinished']['items'][0]['status'],'unknown')
-        self.assertNotIn('plan',d)
+        self.assertFalse((self.state/'history/2026-12.json').exists())
+        self.assertEqual(old.read_bytes(),original)
+        d = json.loads(build.BLOCK.search(self.page.read_text())[2])
+        self.assertFalse({'plan','unfinished'} & set(d))
+        self.assertNotIn('过去的目标',self.page.read_text())
         self.assertFalse(self.stats('--skip-tools','claude-code','--detect')['saved_plans'])
 
 
@@ -267,7 +267,8 @@ class TextAndSafety(Case):
 class Build(Case):
     def setUp(self):
         super().setUp()
-        self.d=dict(kind='month',name='You',label='2026年12月',year=2026,source='personal')
+        self.report('--no-save')
+        self.d=json.loads(build.BLOCK.search(self.page.read_text())[2])
 
     def test_label_whitelist(self):
         for label in ('December 2026','Dec 2026','2026-12','2026年12月'):
@@ -277,23 +278,25 @@ class Build(Case):
 
     def test_csp_and_injection(self):
         payload='</script><img src=x onerror=alert(1)></title>\u2028&'
-        d=dict(self.d,tagline=payload,unknown='HIDE-ME',numbers={'tiles':[],'unknown':'HIDE-ME'})
+        d=dict(self.d,reportMeta=dict(self.d['reportMeta'],coverageText=payload),unknown='HIDE-ME',
+               overview=dict(self.d['overview'],unknown='HIDE-ME'))
         out=build.render(d)
         self.assertNotIn('HIDE-ME',out)
         self.assertNotIn(payload,out)
-        self.assertEqual(json.loads(build.BLOCK.search(out)[2])['tagline'],payload)
+        self.assertEqual(json.loads(build.BLOCK.search(out)[2])['reportMeta']['coverageText'],payload)
         self.assertEqual(len(build.BLOCK.findall(out)),1)
         self.assertNotIn('fonts.googleapis.com',out)
         self.assertNotIn('openGate',out)
         self.assertNotIn("script-src 'unsafe-inline'",out)
-        self.assertIn("style-src-attr 'unsafe-inline'",out)
+        self.assertIn("style-src-attr 'none'",out)
         for tag in ('style','script'):
             block=re.search('<'+tag+'>(.*?)</'+tag+'>',out,re.S)[1]
             self.assertIn("sha256-"+base64.b64encode(hashlib.sha256(block.encode()).digest()).decode(),out)
 
     def test_validation_and_viewer(self):
-        for field in (dict(flex=[dict(kind='list',icon='constructor')]),dict(numbers=dict(hours=[True]*24)),
-                      dict(plan={'goal':{'text':'abc','source':'invented'}}),dict(tagline='hidden@example.test')):
+        for field in (dict(hours=[True]*24),dict(portrait={'title':'invented'}),dict(quote={'count':3}),
+                      dict(sources=[dict(name='invented',count=2)]),
+                      dict(reportMeta=dict(self.d['reportMeta'],coverageText='hidden@example.test'))):
             self.assertTrue(build.check(dict(self.d,**field))[0])
         old=put(self.work/'out.html','previous')
         with patch('support.os.replace',side_effect=OSError):
@@ -303,7 +306,8 @@ class Build(Case):
         self.assertFalse((self.state/'history').exists())
         with patch('build.open_page',return_value=False):
             r=build.publish(self.d,old,show=True)
-        self.assertTrue(r['history_saved'])
+        self.assertFalse(r['history_saved'])
+        self.assertFalse((self.state/'history').exists())
         self.assertIn('viewer_unavailable',r['warnings'])
 
     def test_question_free_surfaces(self):

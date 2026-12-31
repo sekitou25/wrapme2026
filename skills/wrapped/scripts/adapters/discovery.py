@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from context import LOCAL, NAMES, resolve
-from support import Invalid, local_path, verify_parents
+from support import BUNDLE, Invalid, data_path, local_path, verify_parents
 
 GEM = [('tmp/*/chats/*.json', 'gemini'), ('tmp/*/chats/*.jsonl', 'gemini'), ('tmp/*/logs.json', 'history')]
 AGY = [('brain/*/.system_generated/logs/transcript.jsonl', 'agy'),
@@ -83,6 +83,7 @@ def roots(ctx, platform=None):
 
 
 def check_root(root):
+    data_path(root)
     if root in (Path.home(), Path(root.anchor)) or any(part.casefold() in DENIED for part in root.parts):
         raise Invalid('unsafe_root')
     verify_parents(root)
@@ -113,7 +114,7 @@ def walk(root, pattern):
         else:
             children = [base/name]
         for path in sorted(children):
-            if path.name.casefold() in DENIED or path.is_symlink():
+            if path == BUNDLE or path.name.casefold() in DENIED or path.is_symlink():
                 continue
             if len(parts) == 1:
                 if path.is_file():

@@ -8,8 +8,9 @@ import sys
 from adapters.discovery import memory_files, roots
 from context import Context, LOCAL, NAMES, WEB, common_cli, computer_timezone
 from history import History
+from insights import analyze
 from pipeline import Collector, ERRORS, reason
-from statistics_io import (count_from, git_commits, phrase, prompts, text_stats, theme_shares,
+from statistics_io import (count_from, git_commits, text_stats, theme_shares,
                            manifest_path)
 from support import Invalid, local_path, safe_text
 
@@ -81,13 +82,8 @@ def summarize(c, history):
                            days_open=(dt.date.fromisoformat(end)-dt.date.fromisoformat(start)).days+1)
     totals = dict(prompts_you_typed=size, sessions=sessions, active_days=len(days), by_agent=dict(b['agents'].most_common()),
                   longest_streak_days=streak(days), busiest_day=dict(date=busiest, prompts=days[busiest]) if busiest else None)
-    phrases, first = Counter(), None
-    for when, agent, _, body, _ in prompts(c):
-        if first is None:
-            first = dict(date=when[:10], agent=agent, text=body[:160])
-        compact = phrase(body)
-        if compact and safe_text(compact):
-            phrases[compact] += 1
+    highlights = analyze(c)
+    quote = highlights['quote']
     sources, starts = {}, {}
     for s, cov in c.cov.items():
         if cov['state'] == 'disabled':
@@ -114,8 +110,9 @@ def summarize(c, history):
                             for k,(n,d) in sorted(b['projects'].items(), key=lambda pair:-pair[1][0])[:40]],
                   models_by_sessions=dict(sorted(((k,len(v)) for k,v in b['models'].items()),
                                                 key=lambda pair:-pair[1])[:6]),
-                  repeated_phrases=[dict(text=k, count=n) for k,n in phrases.most_common(25) if n>=3],
-                  first_prompt=first, projects_skipped=['[excluded]']*len(c.policy.skip),
+                  highlights=highlights,
+                  repeated_phrases=[dict(text=quote['text'],count=quote['count'])] if quote else [],
+                  first_prompt=None, projects_skipped=['[excluded]']*len(c.policy.skip),
                   tools_off=sorted(NAMES[s] for s in NAMES if not c.policy.enabled(s, 'import' if s in WEB else 'log')))
     if ctx.policy.git:
         try:

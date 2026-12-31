@@ -83,6 +83,18 @@ def local_path(path):
     return Path(path).expanduser().absolute()
 
 
+# Running from a download must never turn the checkout or its fixtures into a data source.
+SKILL = Path(__file__).resolve().parents[1]
+BUNDLE = SKILL.parent.parent if SKILL.parent.name == 'skills' else SKILL
+
+
+def data_path(path):
+    p = local_path(path)
+    if BUNDLE in (p, *p.parents):
+        raise Invalid('download_directory_is_not_a_data_root')
+    return p
+
+
 def verify_parents(path):
     for part in reversed(path.parents):
         if part.is_symlink():

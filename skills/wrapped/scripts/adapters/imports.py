@@ -3,7 +3,7 @@ import re
 
 from context import NAMES, resolve
 from support import Invalid, arr, obj, clean_id
-from adapters.records import Raw, content, robot
+from adapters.records import Raw, content, robot, prompt, single_text
 
 USERS = {'human', 'user', '用户', '我'}
 DENY = {'assistant', 'ai', 'model', 'bot', 'tool', 'system', '回答', '助手', '系统', '工具',
@@ -41,6 +41,8 @@ def transcript(text, expected, period, note):
                 continue
             header = False
         if line.lstrip().startswith(('```', '~~~')):
+            if active is not None:
+                messages[-1][0].literal = False
             marker = line.lstrip()[:3]
             if fence is None:
                 fence = marker
@@ -48,6 +50,8 @@ def transcript(text, expected, period, note):
                 fence = None
             continue
         if fence or line.lstrip().startswith('>'):
+            if active is not None:
+                messages[-1][0].literal = False
             continue
         m = ROLE.fullmatch(line[:512]) if len(line) <= 512 else None
         if len(line) > 512:
@@ -145,16 +149,16 @@ def tree(d):
             kinds.add('deepseek')
             if msg.get('role', 'user') not in ('USER', 'user'):
                 continue
-            body = ' '.join(f['content'] for f in map(obj, arr(msg['fragments']))
-                            if f.get('type') == 'REQUEST' and isinstance(f.get('content'), str))
-            candidates.append(Raw(sid, msg.get('inserted_at'), body, mid))
+            parts = [f['content'] for f in map(obj, arr(msg['fragments']))
+                     if f.get('type') == 'REQUEST' and isinstance(f.get('content'), str)]
+            candidates.append(prompt(sid, msg.get('inserted_at'), parts, mid))
         elif 'author' in msg:
             kinds.add('chatgpt_web')
             role, when = obj(msg['author']).get('role'), msg.get('create_time')
             if role == 'user':
                 if msg.get('role','user') != 'user':
                     raise Invalid('role_conflict')
-                candidates.append(Raw(sid, when, content(arr(obj(msg.get('content')).get('parts'))), mid))
+                candidates.append(prompt(sid, when, arr(obj(msg.get('content')).get('parts')), mid))
             elif role == 'assistant' and obj(msg.get('metadata')).get('model_slug'):
                 candidates.append(Raw(sid, when, msg['metadata']['model_slug'], mid, kind='model'))
     if len(kinds) != 1:
@@ -186,7 +190,8 @@ def claude_web(d):
         a, b = content(m.get('text')), content(m.get('content'))
         if a and b and a != b:
             raise Invalid('content_conflict')
-        result.append(Raw(sid, m.get('created_at'), a or b, clean_id(m.get('uuid'))))
+        result.append(Raw(sid, m.get('created_at'), a or b, clean_id(m.get('uuid')),
+                          literal=bool(a) or single_text(m.get('content'))))
     return result
 
 
@@ -224,7 +229,7 @@ def structured(rows, expected):
                             raise Invalid('role_conflict')
                         roots = tuple(x for row in (top,d,msg) for key in ('cwd','project','projectPath')
                                       for x in [row.get(key)] if isinstance(x, str) and x)
-                        records.append(Raw(sid, msg.get('timestamp'), content(msg.get('content')),
+                        records.append(prompt(sid, msg.get('timestamp'), msg.get('content'),
                                            clean_id(msg.get('id')), roots))
             if fmt and fmt != form:
                 raise Invalid('mixed_formats')

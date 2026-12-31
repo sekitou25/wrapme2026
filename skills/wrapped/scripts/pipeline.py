@@ -80,12 +80,12 @@ def rows(f, lines, note):
         yield item
 
 
-def compressed(f, note):
+def compressed(f, note, external=True):
     try:
         from compression import zstd
     except ImportError:
         # File descriptor input, bounded output. No installer, shell or remote fetch.
-        binary = shutil.which('zstd')
+        binary = shutil.which('zstd') if external else None
         if not binary:
             raise Invalid('missing_zstd')
         import selectors
@@ -133,6 +133,7 @@ class Event:
     file: int
     parent: str = ''
     copied_at: object = None
+    literal: bool = True
 
     @property
     def group(self):
@@ -201,7 +202,8 @@ class Collector:
             except FileNotFoundError:
                 pass
         with reader(path, MAX_JSON if path.suffix == '.json' else MAX_FILE) as f:
-            it = compressed(f, note) if path.suffix == '.zst' else rows(f, path.suffix == '.jsonl', note)
+            it = (compressed(f, note, external=not getattr(self.ctx.args, 'standalone', False))
+                  if path.suffix == '.zst' else rows(f, path.suffix == '.jsonl', note))
             if mode == 'claude':
                 for d in it:
                     yield from records.claude(d, path.stem)
@@ -266,7 +268,7 @@ class Collector:
         if self.n > FORMAT_LIMIT or self.kept_bytes > (128 << 20):
             raise Invalid('event_limit')
         return Event(source, raw.sid, raw.mid, raw.kind, stamp, body, fingerprint, cwd, mode, self.index,
-                     raw.parent, raw.copied_at)
+                     raw.parent, raw.copied_at, raw.literal and body == raw.text.strip())
 
     def update(self, source, sid, day, mode):
         cov = self.cov[source]

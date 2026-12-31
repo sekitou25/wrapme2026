@@ -28,7 +28,9 @@ class Workflow(Case):
         self.assertFalse((self.state/'config.md').exists())
         self.assertEqual(self.page.stat().st_mode & 0o777,0o600)
         page = json.loads(build.BLOCK.search(self.page.read_text())[2])
-        self.assertEqual(page['plan']['goal']['source'],'guess')
+        self.assertEqual(result['pages'],8)
+        self.assertNotIn('plan',page)
+        self.assertEqual(page['latest']['time'],'10:02:00')
         self.assertNotIn('policyId',page['reportMeta'])
         off = self.report('--skip-tools','orca')
         self.assertEqual(off['totals']['prompts_you_typed'],5)
@@ -48,13 +50,13 @@ class Workflow(Case):
             self.assertEqual(result['totals'],stats['totals'])
         self.assertIn('ok',self.cli('build','--sample','--check'))
         self.cli('build','--sample','--out',self.work/'sam.html')
-        self.assertIn('Example Wrapped',(self.work/'sam.html').read_text())
+        self.assertIn('合成示例 · WrapMe',(self.work/'sam.html').read_text())
         self.assertEqual(len((self.work/'m.tsv').read_text().splitlines()),6)
 
     def test_empty_and_protect_old_report(self):
         res = self.report()
         self.assertEqual(res['status'],'empty')
-        self.assertEqual(res['plan_cards'],0)
+        self.assertEqual(res['pages'],8)
         page = json.loads(build.BLOCK.search(self.page.read_text())[2])
         self.assertEqual(page['sources'],[])
         self.assertFalse({'numbers','energy','plan'} & page.keys())
@@ -68,18 +70,19 @@ class Workflow(Case):
 
     def test_no_save(self):
         self.put('.claude/projects/a/a.jsonl',[cc()])
-        self.assertEqual(self.report('--no-save','--live-only')['plan_cards'],0)
+        self.assertEqual(self.report('--no-save','--live-only')['pages'],8)
         self.assertTrue(self.page.exists())
         self.assertFalse(self.state.exists())
 
-    def test_explicit_goal_uses_current_settings(self):
+    def test_legacy_settings_kept_private(self):
         put(self.state/'config.md','Goal 2027-01: 整理一份文稿\nGives energy: 阅读\nDrains energy: 重复录入\n')
         self.put('.claude/projects/a/a.jsonl',[cc()])
         self.report()
         d = json.loads(build.BLOCK.search(self.page.read_text())[2])
-        self.assertEqual(d['plan']['goal'],dict(text='整理一份文稿',source='you'))
-        self.assertNotIn('loves',d['plan'])
-        self.assertEqual(d['energy']['gave'],['阅读'])
+        self.assertFalse({'plan','energy'} & set(d))
+        for token in ('整理一份文稿','阅读','重复录入'):
+            self.assertIn(token,(self.state/'config.md').read_text())
+            self.assertNotIn(token,json.dumps(d,ensure_ascii=False))
         self.assertNotIn('plan',json.loads(build.BLOCK.search(Path(self.report(
             '--skip-tools','Claude Code')['output']).read_text())[2]))
 

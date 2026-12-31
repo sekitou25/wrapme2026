@@ -99,11 +99,11 @@ def alias(name):
 
 
 def freeze(b):
-    return dict(agents=b['agents'], days=b['days'], hours=b['hours'], skills=b['skills'],
+    return dict(agents=b['agents'], days=b['days'], hours=b['hours'], skills={},
                 projects={alias(k): [n, sorted(days)] for k, (n, days) in b['projects'].items()},
                 sessions={k: [n, first, last, alias(name), tool]
                           for k, (n, first, last, name, tool) in b['sessions'].items()},
-                unknown=b['unknown'], models={k: sorted(v) for k, v in b['models'].items()})
+                unknown=b['unknown'], models={})
 
 
 def number(x):

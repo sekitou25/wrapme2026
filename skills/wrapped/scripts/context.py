@@ -6,8 +6,8 @@ from pathlib import Path
 import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from support import (UTC, EN_MONTHS, MONTHS, Invalid, normalized, safe_text, local_path,
-                     read_bytes, state_dir, digest)
+from support import (UTC, EN_MONTHS, MONTHS, Invalid, normalized, safe_text,
+                     read_bytes, state_dir, digest, data_path)
 
 LOCAL = {
     'claude_code': 'Claude Code', 'codex': 'Codex', 'antigravity': 'Antigravity',
@@ -102,7 +102,7 @@ class Policy:
             if k == 'skip folders':
                 self.skip.extend(csv(value))
             elif k == 'work folder' and value:
-                self.work.append(local_path(value))
+                self.work.append(data_path(value))
             elif k == 'work source':
                 self.work_sources.add(resolve(value))
             elif k.startswith('self actor '):
@@ -261,10 +261,11 @@ class Period:
 
 class Context:
     def __init__(self, args, clock=None):
-        self.args, self.state = args, local_path(state_dir())
+        data_path(Path.home())
+        self.args, self.state = args, data_path(state_dir())
         self.policy = Policy(self.state, args)
         self.period = Period(args.period, args.timezone or self.policy.zone, clock)
-        self.imports = local_path(args.imports_dir or os.environ.get('WRAPPED_IMPORTS_DIR') or self.state / 'imports')
+        self.imports = data_path(args.imports_dir or os.environ.get('WRAPPED_IMPORTS_DIR') or self.state / 'imports')
         self.inputs = {self.policy.config}
         self.roots = {}
         self.notes = set()
@@ -281,9 +282,9 @@ class Context:
                       self.args.sqlite, self.sql_root, self.policy.people)
 
 
-def common_cli(auto=False):
+def common_cli():
     ap = argparse.ArgumentParser(description='Offline Wrapped · 本地回顾', allow_abbrev=False)
-    ap.add_argument('--period', default='auto' if auto else 'month')
+    ap.add_argument('--period', default='2026', help='YYYY or YYYY-MM (default: 2026)')
     ap.add_argument('--timezone')
     ap.add_argument('--no-save', action='store_true')
     ap.add_argument('--live-only', action='store_true')

@@ -1,6 +1,7 @@
 """Decoders emit candidate events, never counters or actions."""
 import re
 from dataclasses import dataclass
+from personality import TEMPLATE_LINES
 from support import Invalid, arr, obj, clean_id
 
 BUILTIN_CMDS = {
@@ -47,6 +48,7 @@ class Raw:
     kind: str = 'prompt'
     parent: str = ''
     copied_at: object = None
+    literal: bool = True
 
 
 def content(value, image=False):
@@ -66,17 +68,33 @@ def content(value, image=False):
     return ' '.join(words).strip() or ('[image]' if image and any(obj(x).get('type') == 'image' for x in parts) else '')
 
 
+def single_text(value):
+    """A concatenation of blocks is never a quote."""
+    if isinstance(value, dict):
+        value = value.get('parts', [value])
+    return isinstance(value, str) or (isinstance(value, list) and len(value) == 1)
+
+
+def prompt(sid, stamp, value, *args):
+    return Raw(sid, stamp, content(value), *args, literal=single_text(value))
+
+
 def robot(d):
     return (any(d.get(k) for k in ('isSidechain', 'isMeta', 'isCompactSummary', 'isVisibleInTranscriptOnly',
-                                  'automated', 'is_bot', 'forwarded', 'is_automation', 'is_heartbeat'))
+                                  'automated', 'is_bot', 'isBot', 'forwarded', 'forwarded_from',
+                                  'isForwarded', 'is_automation', 'is_heartbeat', 'is_system', 'is_tool'))
             or obj(d.get('origin')).get('kind') not in (None, 'human')
-            or d.get('source') in ('cron', 'heartbeat', 'bot', 'automation', 'agent'))
+            or d.get('source') in ('cron', 'heartbeat', 'bot', 'automation', 'agent', 'system', 'forwarded', 'tool')
+            or d.get('sender') in ('assistant', 'system', 'tool', 'bot', 'agent'))
 
 
 def cleaned(text):
     text = APP_NOTE_RE.sub(' ', text).strip()
     text = PASTE_MARK_RE.sub(PASTED, PASTE_RE.sub(PASTED, text)).strip()
-    if not text or text.startswith(AUTOMATED) or ORCHESTRATION.match(text):
+    if (not text or text.startswith(AUTOMATED) or ORCHESTRATION.match(text)
+            or re.match(r'^(?:\[?(?:system|tool|assistant|bot|agent mail|forwarded(?: message)?|自动派发|系统消息|转发(?:消息)?)\]?\s*[:：]|<tool_result\b|<system\b|<developer\b|<environment_context\b|[- ]+Forwarded message)',text,re.I)):
+        return ''
+    if text in TEMPLATE_LINES or ('wrapme2026' in text.casefold() and 'skills/wrapped/SKILL.md' in text):
         return ''
     m = SLASH_RE.match(text)
     if m and m[1].split(':')[-1] in BUILTIN_CMDS:
@@ -91,14 +109,16 @@ def claude(d, fallback='', strict=False):
     if not sid or not msg or msg.get('role', typ) != typ or d.get('isSidechain'):
         return
     if typ == 'user' and not robot(d) and not robot(msg):
-        text = APP_NOTE_RE.sub(' ', content(msg.get('content'), True)).strip()
+        original = content(msg.get('content'), True)
+        text = APP_NOTE_RE.sub(' ', original).strip()
         cmd = COMMAND.match(text)
         if cmd:
             args = re.search(r'<command-args>(.*?)</command-args>', text, re.S)
             text = '/' + cmd[1] + (' '+args[1] if args else '')
         elif text.startswith('<') and not text.startswith('<pasted_content'):
             return
-        yield Raw(sid, stamp, text, clean_id(d.get('uuid')), cwd)
+        yield Raw(sid, stamp, text, clean_id(d.get('uuid')), cwd,
+                  literal=single_text(msg.get('content')) and text == original)
     elif typ == 'assistant':
         if msg.get('model'):
             yield Raw(sid, stamp, msg['model'], clean_id(msg.get('id')), cwd, 'model')
@@ -121,7 +141,7 @@ def codex(rows):
             cwd = p.get('cwd') or cwd
             if p.get('model'):
                 yield Raw(sid, stamp, p['model'], '', cwd, 'model')
-        elif sid and typ == 'response_item' and p.get('role') == 'user' and not robot(p):
+        elif sid and typ == 'response_item' and p.get('role') == 'user' and not robot(p) and not robot(d):
             text = CODEX_IMAGE_RE.sub(' ', content(p.get('content'))).strip()
             if text.startswith('<skill>'):
                 name = re.search(r'<name>([^<]+)</name>', text)
@@ -132,7 +152,8 @@ def codex(rows):
                 request = re.search(r'^## My request(?: for Codex)?:\s*(.*)', text, re.S | re.M)
                 text = request[1].strip() if request else '[files]'
             if text and not text.startswith('<'):
-                yield Raw(sid, stamp, text, clean_id(p.get('id')), cwd, 'prompt', parent, copied)
+                yield Raw(sid, stamp, text, clean_id(p.get('id')), cwd, 'prompt', parent, copied,
+                          single_text(p.get('content')) and text == content(p.get('content')))
 
 
 def agy(rows, sid):
@@ -191,7 +212,8 @@ def gemini(rows, fallback, cwd):
         if role == 'user' and m.get('role', 'user') == 'user' and not robot(m):
             text = content(m.get('content') or m.get('text'))
             if text and not text.startswith('<'):
-                yield Raw(*address, text, clean_id(m.get('id')), cwd)
+                yield Raw(*address, text, clean_id(m.get('id')), cwd,
+                          literal=single_text(m.get('content') or m.get('text')))
         elif role in ('assistant', 'gemini', 'model') and m.get('model'):
             yield Raw(*address, m['model'], '', cwd, 'model')
 
@@ -229,7 +251,7 @@ def local_messages(rows, source, mode, fallback, actor, note):
                 msg = obj(d.get('message'))
                 if msg.get('role') == 'user':
                     if owned(msg, actor) and d.get('session_id', claw) == claw:
-                        yield Raw(claw, d.get('timestamp'), content(msg.get('content')), clean_id(d.get('id')))
+                        yield prompt(claw, d.get('timestamp'), msg.get('content'), clean_id(d.get('id')))
                     else:
                         note('ambiguous_actor')
             continue
@@ -242,10 +264,10 @@ def local_messages(rows, source, mode, fallback, actor, note):
             if mode == 'wire':
                 msg = obj(d.get('message')) or d
                 if msg.get('type') == 'TurnBegin' and not robot(msg) and msg.get('role','user') == 'user':
-                    yield Raw(fallback, d.get('timestamp'), content(obj(msg.get('payload')).get('user_input')),
+                    yield prompt(fallback, d.get('timestamp'), obj(msg.get('payload')).get('user_input'),
                               clean_id(d.get('id')))
             elif d.get('role') == 'user':
-                yield Raw(fallback, d.get('timestamp') or d.get('created_at'), content(d.get('content')),
+                yield prompt(fallback, d.get('timestamp') or d.get('created_at'), d.get('content'),
                           clean_id(d.get('id')))
             continue
         if source in ('workbuddy', 'qwen_code', 'qoder', 'qoderwork', 'codebuddy') and 'message' in d:
@@ -254,12 +276,12 @@ def local_messages(rows, source, mode, fallback, actor, note):
         if source == 'qwen_code':
             sid = clean_id(d.get('sessionId'))
             if sid and d.get('type') == 'user' and d.get('role', 'user') == 'user':
-                yield Raw(sid, d.get('timestamp'), content(d.get('content')), clean_id(d.get('id')), d.get('cwd'))
+                yield prompt(sid, d.get('timestamp'), d.get('content'), clean_id(d.get('id')), d.get('cwd'))
             continue
         if source in ('qoder', 'qoderwork', 'lingma') and d.get('sender') == 'human':
             sid = clean_id(d.get('conversation_id'))
             if sid and d.get('role', 'user') == 'user':
-                yield Raw(sid, d.get('created_at'), content(d.get('text')), clean_id(d.get('id')), d.get('cwd'))
+                yield prompt(sid, d.get('created_at'), d.get('text'), clean_id(d.get('id')), d.get('cwd'))
             continue
         if 'messages' in d or (source == 'copaw' and 'memory' in d):
             sid = clean_id(d.get('session_id') if source == 'copaw' else d.get('sessionId'))
@@ -279,6 +301,6 @@ def local_messages(rows, source, mode, fallback, actor, note):
                 if source == 'copaw' and not owned(msg, actor):
                     note('ambiguous_actor')
                     continue
-                yield Raw(sid, msg.get(field), content(msg.get('content')), clean_id(msg.get('id')), cwd)
+                yield prompt(sid, msg.get(field), msg.get('content'), clean_id(msg.get('id')), cwd)
             elif msg.get('role') == 'assistant' and msg.get('model'):
                 yield Raw(sid, msg.get(field), msg['model'], '', cwd, 'model')
